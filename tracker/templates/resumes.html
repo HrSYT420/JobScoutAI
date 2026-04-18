@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Resumes — JobScoutAI{% endblock %}
+
+{% block extra_css %}
+<style>
+  .res-page { max-width: 900px; margin: 0 auto; padding: 24px 20px 60px; }
+  .res-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 20px; }
+  .res-header h1 { font-size: 20px; font-weight: 700; color: var(--text); margin: 0; }
+  .res-subtitle { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+
+  .res-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .res-list { list-style: none; margin: 0; padding: 0; }
+  .res-item { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--border); gap: 16px; }
+  .res-item:last-child { border-bottom: none; }
+  .res-info { flex: 1; min-width: 0; }
+  .res-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .res-meta { font-size: 12px; color: var(--text-muted); }
+
+  .res-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .res-btn { padding: 5px 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--text-muted); font-size: 12px; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s; }
+  .res-btn:hover { color: var(--text); background: var(--border); }
+  .res-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .res-btn.primary:hover { opacity: .85; }
+  .res-btn.danger:hover { background: #c0392b; color: #fff; border-color: #c0392b; }
+
+  .empty-state { padding: 48px 20px; text-align: center; color: var(--text-muted); font-size: 14px; }
+
+  @media (max-width: 600px) {
+    .res-item { flex-direction: column; align-items: flex-start; }
+    .res-actions { width: 100%; }
+    .res-btn { flex: 1; text-align: center; padding: 10px 8px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="res-page">
+  <div class="res-header">
+    <div>
+      <h1>&#128196; Resumes</h1>
+      <p class="res-subtitle">AI-generated tailored resumes for job applications.</p>
+    </div>
+  </div>
+
+  <div class="res-card">
+    {% if resumes %}
+    <ul class="res-list">
+      {% for r in resumes %}
+      <li class="res-item">
+        <div class="res-info">
+          <div class="res-title" title="{{ r.job_title }}">{{ r.job_title }}</div>
+          <div class="res-meta">{{ r.date }}{% if r.date %} &nbsp;|&nbsp; {% endif %}{{ r.size_kb }} KB</div>
+        </div>
+        <div class="res-actions">
+          <a href="{{ url_for('tracker.resume_view', filename=r.filename) }}" target="_blank" class="res-btn primary">View</a>
+          <a href="{{ url_for('tracker.resume_download', filename=r.filename) }}" class="res-btn">Download</a>
+          <form method="POST" action="{{ url_for('tracker.delete_resume', filename=r.filename) }}" style="display:contents"
+                onsubmit="return confirm('Delete this resume?')">
+            <button type="submit" class="res-btn danger">Delete</button>
+          </form>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty-state">
+      No resumes generated yet. Click <strong>Create Resume</strong> on any Available Job to get started.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{
+  "name": "VBA Freelance",
+  "icon": "⚡",
+  "enabled": true,
+  "keywords": [
+    "Excel VBA",
+    "Excel macro",
+    "spreadsheet automation",
+    "Excel automation",
+    "VBA developer",
+    "data cleanup Excel"
+  ],
+  "filter_terms": [
+    "macro",
+    "VBA",
+    "Excel",
+    "template",
+    "workbook",
+    "formatting",
+    "data cleanup",
+    "xlsm",
+    "xlsx",
+    "pivot",
+    "formula",
+    "spreadsheet",
+    "automation",
+    "data entry",
+    "data validation",
+    "deduplication",
+    "reconciliation",
+    "report generation"
+  ],
+  "primary_skills": [
+    "Excel VBA",
+    "Excel automation",
+    "data cleanup",
+    "template building",
+    "report generation"
+  ],
+  "secondary_skills": [
+    "data validation",
+    "deduplication",
+    "fuzzy matching",
+    "multi-source consolidation",
+    "UX/Design"
+  ],
+  "avoid": [],
+  "proof_points": [],
+  "min_budget": 50,
+  "max_budget": 1000,
+  "hours_per_week": 14,
+  "min_annual_salary": 65000,
+  "open_to_fulltime": true
+}

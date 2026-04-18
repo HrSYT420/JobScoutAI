@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block title %}{{ app["job_title"] }} — JobScoutAI{% endblock %}
+
+{% block extra_css %}
+    /* ── Summary card meta grid ── */
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 10px 20px;
+      margin-bottom: 16px;
+    }
+    .meta-item .meta-label {
+      font-size: 11px;
+      color: var(--text-label);
+      margin-bottom: 2px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+    .meta-item .meta-value { font-size: 14px; color: var(--text); }
+    /* ── Proposal text ── */
+    .proposal-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+    /* ── Communication timeline ── */
+    .comm-entry {
+      border-left: 3px solid var(--border);
+      padding: 10px 0 10px 16px;
+      margin-bottom: 14px;
+      position: relative;
+    }
+    .comm-entry:last-child { margin-bottom: 0; }
+    .comm-entry.type-Email      { border-color: #4f8ef7; }
+    .comm-entry.type-Phone      { border-color: #27ae60; }
+    .comm-entry.type-Message    { border-color: #c9a227; }
+    .comm-entry.type-Interview  { border-color: #9b59b6; }
+    .comm-entry.type-Offer      { border-color: #2ecc71; }
+    .comm-entry.type-Rejection  { border-color: #e74c3c; }
+    .comm-entry.type-Follow-up  { border-color: #e67e22; }
+    .comm-entry.type-Call       { border-color: #27ae60; }
+    .comm-entry.type-Note       { border-color: #8b8fa8; }
+    .comm-entry.type-Other      { border-color: #8b8fa8; }
+    .fit-feedback-tag {
+      display: inline-block;
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 10px;
+      background: rgba(231,76,60,.15);
+      color: #e74c3c;
+      margin-left: 6px;
+    }
+    .comm-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .comm-type-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 1px 7px;
+      border-radius: 10px;
+      background: var(--bg-secondary);
+      color: var(--text-muted);
+      margin-right: 6px;
+    }
+    .comm-subject {
+      font-size: 14px;
+      font-weight: bold;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    details summary {
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text-muted);
+      user-select: none;
+      margin-top: 4px;
+    }
+    details summary:hover { color: var(--text); }
+    details[open] summary { margin-bottom: 8px; }
+    .comm-body {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* ── Mobile ── */
+    @media (max-width: 600px) {
+      .meta-grid { grid-template-columns: 1fr !important; }
+    }
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ app["job_title"] }}</h1>
+    <p class="subtitle">
+      {{ app["platform"] or "" }}{% if app["platform"] and app["client_name"] %} &mdash; {% endif %}{{ app["client_name"] or "" }}
+    </p>
+  </div>
+</div>
+
+<!-- ── Summary card ── -->
+<div class="card">
+  <div class="meta-grid">
+    <div class="meta-item">
+      <div class="meta-label">Status</div>
+      <div class="meta-value"><span class="badge badge-{{ app['status'] }}">{{ app["status"] }}</span></div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">Date Sent</div>
+      <div class="meta-value">{{ app["date_sent"] or "—" }}</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">Bid Amount</div>
+      <div class="meta-value">{{ "$%.0f"|format(app["bid_amount"]) if app["bid_amount"] else "—" }}</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">Follow-up Date</div>
+      <div class="meta-value">{{ app["follow_up_date"] or "—" }}</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">Complexity</div>
+      <div class="meta-value">{{ app["complexity_score"] or "—" }}</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">Est. Days</div>
+      <div class="meta-value">{{ app["estimated_days"] or "—" }}</div>
+    </div>
+    {% if app["job_url"] %}
+    <div class="meta-item" style="grid-column: 1 / -1">
+      <div class="meta-label">Job URL</div>
+      <div class="meta-value">
+        <a href="{{ app['job_url'] }}" class="job-link" target="_blank" rel="noopener">
+          {{ app["job_url"] }}
+        </a>
+      </div>
+    </div>
+    {% endif %}
+    {% if app["notes"] %}
+    <div class="meta-item" style="grid-column: 1 / -1">
+      <div class="meta-label">Notes</div>
+      <div class="meta-value" style="white-space:pre-wrap; color:var(--text-muted)">{{ app["notes"] }}</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px">
+    <a href="{{ url_for('tracker.edit_application', app_id=app['id']) }}" class="btn btn-secondary">Edit Application</a>
+    <a href="{{ url_for('tracker.index') }}" class="btn btn-secondary">&#8592; Back to Dashboard</a>
+  </div>
+</div>
+
+<!-- ── Proposal ── -->
+{% if app["proposal_text"] %}
+<div class="card">
+  <h3 style="font-size:14px; margin-bottom:12px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em">Proposal Sent</h3>
+  <p class="proposal-text">{{ app["proposal_text"] }}</p>
+</div>
+{% endif %}
+
+<!-- ── Communication timeline ── -->
+<div class="card">
+  <h3 style="font-size:14px; margin-bottom:12px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em">Communication Timeline</h3>
+
+  {% if communications %}
+    {% for comm in communications %}
+    <div class="comm-entry type-{{ comm['type'] or 'Other' }}">
+      <div class="comm-meta">
+        <span class="comm-type-tag">{{ comm["type"] or "Other" }}</span>
+        {{ comm["date"][:16] if comm["date"] else "" }}
+        {% if comm.get("job_fit_feedback") %}
+          <span class="fit-feedback-tag">{{ comm["job_fit_feedback"] }}</span>
+        {% endif %}
+      </div>
+      {% if comm["subject"] %}
+        <div class="comm-subject">{{ comm["subject"] }}</div>
+      {% endif %}
+      {% if comm["body"] %}
+      <details>
+        <summary>Show message</summary>
+        <div class="comm-body">{{ comm["body"] }}</div>
+      </details>
+      {% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+    <p class="empty-state">No communications logged yet.</p>
+  {% endif %}
+</div>
+
+<!-- ── Add communication form ── -->
+<div class="card">
+  <h3 style="font-size:14px; margin-bottom:12px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em">Log Communication</h3>
+  {% if request.args.get('next_followup') == 'true' %}
+  <div style="padding:8px 14px; margin-bottom:12px; border-radius:6px; font-size:12px; background:#1a2a4a; color:#5dade2; border:1px solid #2e86c1;">
+    Follow-up flow active &mdash; after saving, you'll be redirected to the next overdue follow-up.
+  </div>
+  {% endif %}
+  <form method="POST" action="{{ url_for('tracker.application_detail', app_id=app['id'], next_followup=request.args.get('next_followup', '')) }}">
+    <div class="form-grid">
+      <div>
+        <label>Type</label>
+        <select name="type" id="comm-type-select" onchange="toggleFitFeedback(this.value)">
+          {% for t in comm_types %}
+          <option value="{{ t }}">{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Subject</label>
+        <input type="text" name="subject" placeholder="e.g. Follow-up sent">
+      </div>
+      <div id="fit-feedback-row" style="display:none">
+        <label>Job Fit Feedback</label>
+        <select name="job_fit_feedback">
+          <option value="">— select —</option>
+          <option value="Good match, bad timing">Good match, bad timing — AI was right, competition was fierce</option>
+          <option value="Overqualified">Overqualified — developer's skills exceed what the role needs</option>
+          <option value="Underqualified">Underqualified — developer lacks required skills or experience</option>
+          <option value="Wrong fit">Wrong fit — AI shouldn't have recommended this</option>
+          <option value="Unknown">Unknown — no clear reason given</option>
+        </select>
+      </div>
+      <div>
+        <label>Next Follow-up Date</label>
+        <input type="date" name="next_followup_date" value="{{ app['follow_up_date'] or '' }}">
+      </div>
+      <div class="full-width">
+        <label>Body (optional)</label>
+        <textarea name="body" placeholder="Paste the message or add notes here..."></textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Add Entry</button>
+    </div>
+  </form>
+<script>
+function toggleFitFeedback(type) {
+  document.getElementById("fit-feedback-row").style.display = (type === "Rejection") ? "" : "none";
+}
+</script>
+</div>
+{% endblock %}

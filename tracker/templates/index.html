@@ -1,0 +1,1634 @@
+{% extends "base.html" %}
+{% block title %}JobScoutAI — Tracker{% endblock %}
+
+{% block head_extra %}
+<style>
+  .filter-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    align-items: flex-end;
+    margin-bottom: 12px;
+  }
+  .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .filter-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--text-muted);
+  }
+  .score-preset {
+    padding: 4px 9px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all .15s;
+    line-height: 1.4;
+  }
+  .score-preset:hover { border-color: var(--accent); color: var(--accent); }
+  .score-preset.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .filter-toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+    padding: 4px 0 8px 0;
+  }
+  .filter-toggle-row:hover { color: var(--text); }
+  #filter-bar-arrow { display: inline-block; transition: transform .2s; }
+  #filter-bar-arrow.open { transform: rotate(90deg); }
+  /* ── Sortable table headers ── */
+  .sortable-th { cursor: pointer; user-select: none; white-space: nowrap; }
+  .sortable-th:hover { color: var(--text); }
+  .sort-ind { font-size: 10px; color: var(--accent); margin-left: 3px; }
+  .sort-arrow { font-size: 10px; color: var(--accent); margin-left: 3px; }
+
+  /* ── Available Jobs: pagination ── */
+  tr.page-hidden { display: none !important; }
+  .pagination-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    padding: 8px 0;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .page-size-btns { display: flex; align-items: center; gap: 4px; }
+  .page-size-btn {
+    padding: 4px 12px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--card);
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .page-size-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .page-size-btn:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+  .page-nav { display: flex; align-items: center; gap: 8px; }
+  .page-btn {
+    padding: 4px 12px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--card);
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .page-btn:disabled { opacity: 0.4; cursor: default; }
+  .page-info { font-size: 12px; color: var(--text-muted); }
+
+  /* ── Mobile ── */
+  @media (max-width: 600px) {
+    .filter-toolbar { gap: 8px; padding: 10px; }
+    .score-preset { padding: 4px 7px; font-size: 11px; }
+  }
+
+  /* ── Mobile card views ── */
+  .mobile-cards { display: none; }
+  @media (max-width: 768px) {
+    .mobile-cards { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+    .job-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .job-card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .job-card-title a { color: var(--accent); text-decoration: none; }
+    .job-card-title a:hover { text-decoration: underline; }
+    .job-card-summary {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .job-card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+    .jc-pill {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .jc-pill.accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .jc-pill.red    { background: #e74c3c; color: #fff; border-color: #e74c3c; }
+    .jc-pill.amber  { background: transparent; color: #c9a227; border-color: #c9a227; }
+    .jc-pill.teal   { background: #0d2e2e; color: #2dd4bf; border-color: #0d9488; }
+    .job-card-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .job-card-actions form { flex: 1; }
+    .job-card-actions form button,
+    .job-card-actions .jc-btn {
+      width: 100%;
+      min-height: 44px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      padding: 0;
+      display: block;
+      text-align: center;
+      line-height: 44px;
+      text-decoration: none;
+    }
+    .jc-btn-primary {
+      background: var(--accent) !important;
+      color: #fff !important;
+      border-color: var(--accent) !important;
+    }
+    .jc-btn-amber {
+      background: transparent !important;
+      color: #c9a227 !important;
+      border-color: #c9a227 !important;
+    }
+    /* Filter bar: hide on mobile to save space; toggle still works */
+    #job-filter-bar { display: none !important; }
+    .filter-toggle-row { display: none; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>JobScoutAI — Application Tracker</h1>
+    <p class="subtitle">Log and track every freelance proposal in one place.</p>
+  </div>
+</div>
+
+<!-- ── Stat cards ── -->
+<div class="dashboard">
+  <div class="stat-card accent-blue">
+    <div class="stat-value">{{ stats.total }}</div>
+    <div class="stat-label">Total sent</div>
+  </div>
+  <div class="stat-card accent-red">
+    <div class="stat-value">{{ stats.followup_due }}</div>
+    <div class="stat-label">Follow-up due</div>
+  </div>
+  <div class="stat-card accent-orange">
+    <div class="stat-value">{{ stats.in_progress }}</div>
+    <div class="stat-label">In progress</div>
+  </div>
+  <div class="stat-card accent-green">
+    <div class="stat-value">{{ stats.won }}</div>
+    <div class="stat-label">Won</div>
+  </div>
+</div>
+
+<!-- ── Add / Edit form ── -->
+{% if editing %}
+  <div class="card">
+    <h2>Edit Application</h2>
+    {{ form_html | safe }}
+  </div>
+{% else %}
+  <button class="collapsible-trigger" id="form-trigger" onclick="toggleForm()">
+    <i class="arrow">&#9654;</i> Add New Application
+  </button>
+  <div id="form-section">
+    <div class="card">
+      <h2>New Application</h2>
+      {{ form_html | safe }}
+    </div>
+  </div>
+{% endif %}
+
+<!-- ══ SECTION 1: Needs Action ══ -->
+{% if available_jobs or sections.followup_due %}
+<div class="card">
+  <h2 style="margin-bottom:0">Needs Action</h2>
+
+  {% if available_jobs %}
+  <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:18px; margin-bottom:2px">
+    <p class="section-heading" style="margin:0">Available Jobs</p>
+    <span id="avail-count" style="font-size:13px; color:var(--text-muted)">Showing {{ available_jobs | length }} of {{ available_jobs | length }}</span>
+  </div>
+  <div class="filter-toggle-row" onclick="toggleFilterBar()">
+    <i id="filter-bar-arrow"{% if available_jobs | length >= 10 %} class="open"{% endif %}>&#9654;</i>
+    Filters &amp; Sort
+  </div>
+  <div id="job-filter-bar" style="display:{% if available_jobs | length >= 10 %}block{% else %}none{% endif %}">
+    <div class="filter-toolbar">
+      <div class="filter-group">
+        <label class="filter-label">Sort</label>
+        <select id="sort-select" onchange="onDropdownSort()">
+          <option value="score-desc">Score (highest first)</option>
+          <option value="score-asc">Score (lowest first)</option>
+          <option value="budget-desc">Budget (highest first)</option>
+          <option value="budget-asc">Budget (lowest first)</option>
+          <option value="title-asc">Title (A–Z)</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Source</label>
+        <select id="source-select" onchange="filterJobs()">
+          <option value="">All Sources</option>
+          {% for sk, stag in source_tags.items() %}
+          <option value="{{ sk }}">{{ stag.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Min Score</label>
+        <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap">
+          <input type="number" id="min-score-input" min="0" max="10" value="0"
+                 style="width:52px; padding:5px 7px" oninput="filterJobs(); syncScorePresets()">
+          <button type="button" class="score-preset active" data-val="0" onclick="setScorePreset(0)">All</button>
+          <button type="button" class="score-preset" data-val="5" onclick="setScorePreset(5)">5+</button>
+          <button type="button" class="score-preset" data-val="7" onclick="setScorePreset(7)">7+</button>
+        </div>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label">Job Type</label>
+        <select id="jobtype-select" onchange="filterJobs()">
+          <option value="">All Types</option>
+          <option value="freelance">Freelance</option>
+          <option value="fulltime">Full-time</option>
+          <option value="parttime">Part-time</option>
+        </select>
+      </div>
+      <div class="filter-group" id="profile-filter-group" style="display:none">
+        <label class="filter-label">Profile</label>
+        <select id="profile-select" onchange="filterJobs()">
+          <option value="">All Profiles</option>
+        </select>
+      </div>
+      <div class="filter-group" style="flex:1; min-width:160px">
+        <label class="filter-label">Search</label>
+        <input type="text" id="job-search" placeholder="Search job titles..."
+               oninput="filterJobs()" style="width:100%; box-sizing:border-box">
+      </div>
+      <div class="filter-group" style="align-self:flex-end; display:flex; gap:8px; flex-wrap:wrap">
+        <button type="button" id="mass-skip-btn" class="btn"
+                style="background:#5a1010; color:#f08080; border:1px solid #7a2020; white-space:nowrap"
+                onclick="massSkipVisible()">&#128465; Skip All Visible</button>
+        <div style="display:flex; align-items:center; gap:4px">
+          <input type="number" id="skip-below-input" value="3" min="1" max="10"
+                 style="width:44px; text-align:center; padding:5px 4px"
+                 oninput="updateSkipBelowBtn(this.value)">
+          <button type="button" id="skip-below-btn" class="btn"
+                  style="background:#3a2a10; color:#d4a04a; border:1px solid #6a4a20; white-space:nowrap"
+                  onclick="massSkipBelow()">&#128465; Skip Below 3</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table id="available-jobs-table">
+      <thead>
+        <tr>
+          <th class="sortable-th" onclick="sortJobTable(0,'str')" style="cursor:pointer">
+            Job Title <span class="sort-arrow" id="jarr-0"></span>
+          </th>
+          <th class="sortable-th hide-mobile" onclick="sortJobTable(1,'str')" style="cursor:pointer">
+            Platform <span class="sort-arrow" id="jarr-1"></span>
+          </th>
+          <th class="sortable-th hide-mobile" onclick="sortJobTable(2,'num')" style="cursor:pointer">
+            Budget <span class="sort-arrow" id="jarr-2"></span>
+          </th>
+          <th class="sortable-th" onclick="sortJobTable(3,'num')" style="cursor:pointer">
+            AI Score <span class="sort-arrow" id="jarr-3">↓</span>
+          </th>
+          <th class="hide-mobile">Source</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="available-jobs-tbody">
+        {% for job in available_jobs %}
+        <tr data-score="{{ job.get('score', 0) or 0 }}"
+            data-budget="{{ job.get('budget', 0) or 0 }}"
+            data-source="{{ job.get('source_key') or job.get('channel') or '' }}"
+            data-platform="{{ (job.get('source') or '') | lower | e }}"
+            data-job-type="{{ job.get('job_type') or 'freelance' }}"
+            data-profile="{{ job.get('profile') or '' }}"
+            data-title="{{ job['title'] | lower }}"
+            data-reason="{{ (job.get('reason') or '') | e }}">
+          <td>
+            {% if job.get("link") %}<a href="{{ job['link'] }}" class="job-link" target="_blank" rel="noopener">{{ job["title"] }}</a>
+            {% else %}{{ job["title"] }}{% endif %}
+            {% if job.get("revisit") %}<span class="revisit-tag">Revisit</span>{% endif %}
+            {% if job.get("task_summary") %}
+            <div style="font-size:12px;color:#888;margin-top:3px;">{{ job["task_summary"] }}</div>
+            {% endif %}
+            {% if job.get("red_flags") %}
+            <div style="font-size:12px;color:#e65c00;margin-top:2px;">&#9888; {{ job["red_flags"] }}</div>
+            {% endif %}
+            {% if job.get("skills_needed") %}
+            <div style="font-size:12px;color:#888;margin-top:2px;">{{ job["skills_needed"] }}</div>
+            {% endif %}
+          </td>
+          <td class="hide-mobile" style="white-space:nowrap">{{ job.get("source") or "—" }}</td>
+          <td class="hide-mobile" style="white-space:nowrap">{{ "$%.0f"|format(job["budget"]) if job.get("budget") else "—" }}</td>
+          <td>
+            {% if job.get("score") %}{% set sc = job["score"] %}
+              <span class="score-badge {{ 'high' if sc >= 8 else 'mid' if sc >= 6 else '' }}">{{ sc }}/10</span>
+              {% if job.get("tier") == "quick_win" %}<span class="quick-win-badge">Quick Win</span>{% endif %}
+            {% else %}<span class="score-badge">—</span>{% endif %}
+          </td>
+          <td class="hide-mobile" style="white-space:nowrap">
+            {% set sk = job.source_key or job.channel or "" %}
+            {% if sk in source_tags %}
+              {% set stag = source_tags[sk] %}
+              <span class="source-badge" style="background:{{ stag.color }}22; color:{{ stag.color }}; border:1px solid {{ stag.color }}44;" title="{{ stag.name }}">{{ stag.label }}</span>
+            {% elif sk %}
+              <span class="source-badge" style="background:#66666622; color:#999; border:1px solid #66666644;" title="{{ sk }}">{{ sk[:2]|upper }}</span>
+            {% else %}
+              <span class="source-badge" style="background:var(--bg-secondary); color:var(--text-muted);">—</span>
+            {% endif %}
+            {% set jt = job.get("job_type") or "" %}
+            {% if jt == "fulltime" %}
+              <span class="jobtype-badge ft" title="Full-time">FT</span>
+            {% elif jt == "parttime" %}
+              <span class="jobtype-badge pt" title="Part-time">PT</span>
+            {% elif jt == "freelance" %}
+              <span class="jobtype-badge fr" title="Freelance">FR</span>
+            {% endif %}
+          </td>
+          <td style="white-space:nowrap">
+            {% if not job.get("revisit") %}
+            {% if job.get("job_type") == "fulltime" %}
+            <form method="POST" action="{{ url_for('tracker.create_resume') }}" style="display:inline" target="_blank">
+              <input type="hidden" name="job_url" value="{{ (job.get('link') or '') | e }}">
+              <input type="hidden" name="job_title" value="{{ job['title'] | e }}">
+              <input type="hidden" name="job_description" value="{{ (job.get('description') or job.get('full_desc') or '') | e }}">
+              <input type="hidden" name="company_name" value="{{ (job.get('company') or '') | e }}">
+              <input type="hidden" name="back_url" value="{{ url_for('tracker.index') }}">
+              <button type="submit" class="draft-btn" style="background:#0a66c2">Create Resume</button>
+            </form>
+            {% else %}
+            <form method="POST" action="{{ url_for('tracker.draft_proposal') }}" style="display:inline">
+              <input type="hidden" name="job_url" value="{{ (job.get('link') or '') | e }}">
+              <input type="hidden" name="job_title" value="{{ job['title'] | e }}">
+              <button type="submit" class="draft-btn">Draft Proposal</button>
+            </form>
+            {% endif %}
+            <form method="POST" action="{{ url_for('tracker.apply_job') }}" style="display:inline"
+                  onsubmit="return confirm('Create application and open editor?')">
+              <input type="hidden" name="job_url" value="{{ (job.get('link') or '') | e }}">
+              <button type="submit" class="applied-btn">Applied</button>
+            </form>
+            <button type="button" class="skip-btn"
+                    data-title="{{ job['title'] | e }}"
+                    data-platform="{{ (job.get('source') or '') | e }}"
+                    data-channel="{{ (job.get('channel') or '') | e }}"
+                    data-budget="{{ job.get('budget') or '' }}"
+                    data-score="{{ job.get('score') or '' }}"
+                    data-url="{{ (job.get('link') or '') | e }}"
+                    onclick="openSkipModal(this)">Skip</button>
+            <form method="POST" action="{{ url_for('tracker.delete_available_job') }}" style="display:inline"
+                  onsubmit="return confirm('Remove this job from today\'s list?')">
+              <input type="hidden" name="job_url" value="{{ (job.get('link') or '') | e }}">
+              <button type="submit" class="delete-btn">Delete</button>
+            </form>
+            {% else %}
+            {% if job.get("job_type") == "fulltime" %}
+            <form method="POST" action="{{ url_for('tracker.create_resume') }}" style="display:inline" target="_blank">
+              <input type="hidden" name="job_url" value="{{ (job.get('link') or '') | e }}">
+              <input type="hidden" name="job_title" value="{{ job['title'] | e }}">
+              <input type="hidden" name="job_description" value="{{ (job.get('description') or job.get('full_desc') or '') | e }}">
+              <input type="hidden" name="company_name" value="{{ (job.get('company') or '') | e }}">
+              <input type="hidden" name="back_url" value="{{ url_for('tracker.index') }}">
+              <button type="submit" class="draft-btn" style="background:#0a66c2">Create Resume</button>
+            </form>
+            {% else %}
+            <form method="POST" action="{{ url_for('tracker.draft_proposal') }}" style="display:inline">
+              <input type="hidden" name="job_url" value="{{ (job.get('link') or '') | e }}">
+              <input type="hidden" name="job_title" value="{{ job['title'] | e }}">
+              <button type="submit" class="draft-btn">Draft Proposal</button>
+            </form>
+            {% endif %}
+            <form method="POST" action="{{ url_for('tracker.restore_job_route', job_id=job['skip_id']) }}" style="display:inline">
+              <button type="submit" class="restore-btn">Restore</button>
+            </form>
+            <form method="POST" action="{{ url_for('tracker.archive_job_route', job_id=job['skip_id']) }}" style="display:inline">
+              <button type="submit" class="archive-btn">Archive</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── Available Jobs: pagination bar ── -->
+  <div class="pagination-bar" id="pagination-bar">
+    <div class="page-size-btns">
+      <span style="font-size:12px; color:var(--text-muted); margin-right:8px;">Show:</span>
+      <button class="page-size-btn active" onclick="setPageSize(10)">10</button>
+      <button class="page-size-btn" onclick="setPageSize(20)">20</button>
+      <button class="page-size-btn" onclick="setPageSize(50)">50</button>
+      <button class="page-size-btn" onclick="setPageSize(0)">All</button>
+    </div>
+    <div class="page-nav" id="page-nav" style="display:none">
+      <button class="page-btn" id="prev-page" onclick="changePage(-1)">&#8592; Prev</button>
+      <span class="page-info" id="page-info"></span>
+      <button class="page-btn" id="next-page" onclick="changePage(1)">Next &#8594;</button>
+    </div>
+  </div>
+
+  <!-- ── Available Jobs: mobile card view ── -->
+  <div class="mobile-cards" id="available-jobs-cards">
+    {% for job in available_jobs %}
+    <div class="job-card">
+      <div class="job-card-title">
+        {% if job.get("link") %}<a href="{{ job['link'] }}" target="_blank" rel="noopener">{{ job["title"] }}</a>
+        {% else %}{{ job["title"] }}{% endif %}
+      </div>
+      {% if job.get("task_summary") %}
+      <div class="job-card-summary">{{ job["task_summary"] }}</div>
+      {% endif %}
+      <div class="job-card-meta">
+        {% if job.get("score") %}
+          {% set sc = job["score"] %}
+          <span class="score-badge {{ 'high' if sc >= 8 else 'mid' if sc >= 6 else '' }}">{{ sc }}/10</span>
+        {% endif %}
+        {% if job.get("source") %}<span class="jc-pill">{{ job["source"] }}</span>{% endif %}
+        {% if job.get("budget") %}<span class="jc-pill">${{ "%.0f"|format(job["budget"]) }}</span>{% endif %}
+        {% if job.get("tier") == "quick_win" %}<span class="jc-pill teal">Quick Win</span>{% endif %}
+        {% if job.get("job_type") == "fulltime" %}<span class="jc-pill accent">Full-time</span>{% endif %}
+      </div>
+      <div class="job-card-actions">
+        {% if not job.get("revisit") %}
+          {% if job.get("job_type") == "fulltime" %}
+          <form method="POST" action="{{ url_for('tracker.create_resume') }}" target="_blank">
+            <input type="hidden" name="job_url" value="{{ (job.get('link') or '') | e }}">
+            <input type="hidden" name="job_title" value="{{ job['title'] | e }}">
+            <input type="hidden" name="job_description" value="{{ (job.get('description') or job.get('full_desc') or '') | e }}">
+            <input type="hidden" name="company_name" value="{{ (job.get('company') or '') | e }}">
+            <input type="hidden" name="back_url" value="{{ url_for('tracker.index') }}">
+            <button type="submit" class="jc-btn-primary">Resume</button>
+          </form>
+          {% else %}
+          <form method="POST" action="{{ url_for('tracker.draft_proposal') }}">
+            <input type="hidden" name="job_url" value="{{ (job.get('link') or '') | e }}">
+            <input type="hidden" name="job_title" value="{{ job['title'] | e }}">
+            <button type="submit" class="jc-btn-primary">Draft</button>
+          </form>
+          {% endif %}
+          <form method="POST" action="{{ url_for('tracker.apply_job') }}"
+                onsubmit="return confirm('Create application and open editor?')">
+            <input type="hidden" name="job_url" value="{{ (job.get('link') or '') | e }}">
+            <button type="submit" class="jc-btn" style="background:#27ae60;color:#fff;border-color:#27ae60">Applied</button>
+          </form>
+          <button type="button" class="jc-btn"
+                  data-title="{{ job['title'] | e }}"
+                  data-platform="{{ (job.get('source') or '') | e }}"
+                  data-channel="{{ (job.get('channel') or '') | e }}"
+                  data-budget="{{ job.get('budget') or '' }}"
+                  data-score="{{ job.get('score') or '' }}"
+                  data-url="{{ (job.get('link') or '') | e }}"
+                  onclick="openSkipModal(this)">Skip</button>
+        {% else %}
+          <form method="POST" action="{{ url_for('tracker.restore_job_route', job_id=job['skip_id']) }}">
+            <button type="submit" class="jc-btn-amber">Restore</button>
+          </form>
+          <form method="POST" action="{{ url_for('tracker.archive_job_route', job_id=job['skip_id']) }}">
+            <button type="submit">Archive</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if sections.followup_due %}
+  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+    <p class="section-heading" style="margin-bottom:0">Follow-up Due ({{ sections.followup_due | length }})</p>
+    <a href="{{ url_for('tracker.application_detail', app_id=sections.followup_due[0]['id'], next_followup='true') }}"
+       class="btn btn-secondary" style="font-size:12px; padding:4px 12px;">&#9654; Answer All Follow-ups</a>
+  </div>
+  <div class="table-wrap">
+    <table class="sortable-table" id="followup-due-table">
+      <thead>
+        <tr>
+          <th class="sortable-th hide-mobile" data-sort="date" data-table="followup-due-table">Date Sent <span class="sort-ind"></span></th>
+          <th class="sortable-th hide-mobile" data-sort="platform" data-table="followup-due-table">Platform <span class="sort-ind"></span></th>
+          <th>Job Title</th><th class="hide-mobile">Client</th>
+          <th class="sortable-th hide-mobile" data-sort="bid" data-table="followup-due-table">Bid <span class="sort-ind"></span></th>
+          <th class="sortable-th" data-sort="overdue" data-table="followup-due-table">Overdue <span class="sort-ind"></span></th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in sections.followup_due %}
+        <tr class="row-overdue" data-date="{{ row['date_sent'] or '' }}" data-platform="{{ (row['platform'] or '')|lower }}" data-bid="{{ row['bid_amount'] or 0 }}" data-overdue="{{ row['followup_overdue_days'] if row['followup_overdue_days'] is not none else 0 }}">
+          <td class="hide-mobile" style="white-space:nowrap">{{ row["date_sent"] or "—" }}</td>
+          <td class="hide-mobile" style="white-space:nowrap">{{ row["platform"] or "—" }}</td>
+          <td><a href="{{ url_for('tracker.application_detail', app_id=row['id']) }}" class="detail-link">{{ row["job_title"] }}</a></td>
+          <td class="hide-mobile">{{ row["client_name"] or "—" }}</td>
+          <td class="hide-mobile" style="white-space:nowrap">{{ "$%.0f"|format(row["bid_amount"]) if row["bid_amount"] else "—" }}</td>
+          <td>
+            {% if row["followup_overdue_days"] is not none and row["followup_overdue_days"] > 0 %}
+              <span class="overdue-days">{{ row["followup_overdue_days"] }}d overdue</span>
+            {% else %}<span class="overdue-days">today</span>{% endif %}
+          </td>
+          <td style="white-space:nowrap">
+            <a href="{{ url_for('tracker.application_detail', app_id=row['id']) }}" class="followup-btn">Log Follow-up</a>
+            <a href="{{ url_for('tracker.edit_application', app_id=row['id']) }}" class="edit-btn">Edit</a>
+            <form method="POST" action="{{ url_for('tracker.delete_application_route', app_id=row['id']) }}" style="display:inline"
+                  onsubmit="return confirm('Delete this application? This cannot be undone.')">
+              <button type="submit" class="delete-btn">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── Follow-up Due: mobile card view ── -->
+  <div class="mobile-cards">
+    {% for row in sections.followup_due %}
+    <div class="job-card">
+      <div class="job-card-title">
+        <a href="{{ url_for('tracker.application_detail', app_id=row['id']) }}">{{ row["job_title"] }}</a>
+      </div>
+      <div class="job-card-meta">
+        {% if row["followup_overdue_days"] is not none and row["followup_overdue_days"] > 0 %}
+          <span class="jc-pill red">{{ row["followup_overdue_days"] }}d overdue</span>
+        {% else %}
+          <span class="jc-pill red">Due today</span>
+        {% endif %}
+        {% if row.get("platform") %}<span class="jc-pill">{{ row["platform"] }}</span>{% endif %}
+        {% if row.get("bid_amount") %}<span class="jc-pill">${{ "%.0f"|format(row["bid_amount"]) }}</span>{% endif %}
+      </div>
+      <div class="job-card-actions">
+        <a href="{{ url_for('tracker.application_detail', app_id=row['id']) }}" class="jc-btn jc-btn-amber">Log Follow-up</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+</div>
+{% endif %}
+
+<!-- ══ SECTION 1b: Apply Later ══ -->
+{% if apply_later_jobs %}
+<div class="card" style="border-color: #c9a227;">
+  <h2 style="color: #c9a227; margin-bottom: 10px;">Apply Later ({{ apply_later_jobs | length }})</h2>
+  <div class="table-wrap">
+    <table class="sortable-table" id="apply-later-table">
+      <thead>
+        <tr>
+          <th class="sortable-th" data-sort="date" data-table="apply-later-table">Apply On <span class="sort-ind"></span></th>
+          <th class="hide-mobile">Platform</th><th>Job Title</th>
+          <th class="sortable-th hide-mobile" data-sort="budget" data-table="apply-later-table">Budget <span class="sort-ind"></span></th>
+          <th class="sortable-th" data-sort="score" data-table="apply-later-table">Score <span class="sort-ind"></span></th>
+          <th class="hide-mobile">Reasons</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sj in apply_later_jobs %}
+        <tr class="row-apply-later" data-date="{{ sj['apply_later_date'] or '' }}" data-budget="{{ sj['budget'] or 0 }}" data-score="{{ sj['ai_score'] or 0 }}">
+          <td style="white-space:nowrap; color:#c9a227; font-weight:bold">{{ sj["apply_later_date"] }}</td>
+          <td class="hide-mobile" style="white-space:nowrap">{{ sj["platform"] or "—" }}</td>
+          <td>
+            {% if sj["job_url"] %}<a href="{{ sj['job_url'] }}" class="job-link" target="_blank" rel="noopener">{{ sj["job_title"] }}</a>
+            {% else %}{{ sj["job_title"] or "—" }}{% endif %}
+          </td>
+          <td class="hide-mobile" style="white-space:nowrap">{{ "$%.0f"|format(sj["budget"]) if sj["budget"] else "—" }}</td>
+          <td style="text-align:center">
+            {% if sj["ai_score"] %}{% set sc = sj["ai_score"] %}
+              <span class="score-badge {{ 'high' if sc >= 8 else 'mid' if sc >= 6 else '' }}">{{ sc }}/10</span>
+            {% else %}<span class="score-badge">—</span>{% endif %}
+          </td>
+          <td class="hide-mobile">
+            {% set all_tags = ((sj["reasons"] or "") + ("," if sj["reasons"] and sj["custom_tags"] else "") + (sj["custom_tags"] or "")).split(",") %}
+            {% for tag in all_tags %}{% set t = tag.strip() %}{% if t %}
+              <span class="skip-badge">{{ t }}</span>
+            {% endif %}{% endfor %}
+          </td>
+          <td style="white-space:nowrap; vertical-align:middle">
+            <form method="POST" action="{{ url_for('tracker.restore_job_route', job_id=sj['id']) }}" style="display:inline">
+              <button type="submit" class="restore-btn">Restore</button>
+            </form>
+            <form method="POST" action="{{ url_for('tracker.archive_job_route', job_id=sj['id']) }}" style="display:inline">
+              <button type="submit" class="archive-btn">Archive</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- ══ SECTION 2: In Progress ══ -->
+<div class="card">
+  <h2>In Progress ({{ sections.in_progress | length }})</h2>
+  {% if sections.in_progress %}
+  <div class="table-wrap">
+    <table class="sortable-table" id="in-progress-table">
+      <thead>
+        <tr>
+          <th class="sortable-th hide-mobile" data-sort="date" data-table="in-progress-table">Date Sent <span class="sort-ind"></span></th>
+          <th class="sortable-th hide-mobile" data-sort="platform" data-table="in-progress-table">Platform <span class="sort-ind"></span></th>
+          <th>Job Title</th><th class="hide-mobile">Client</th>
+          <th class="sortable-th hide-mobile" data-sort="bid" data-table="in-progress-table">Bid <span class="sort-ind"></span></th>
+          <th class="sortable-th" data-sort="status" data-table="in-progress-table">Status <span class="sort-ind"></span></th>
+          <th class="hide-mobile">Follow-up</th>
+          <th class="sortable-th hide-mobile" data-sort="complexity" data-table="in-progress-table">Complexity <span class="sort-ind"></span></th>
+          <th class="hide-mobile">Notes</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in sections.in_progress %}
+          {% set notes_text = row["notes"] or "" %}
+          {% set proposal_text = row["proposal_text"] or "" %}
+          <tr data-date="{{ row['date_sent'] or '' }}" data-platform="{{ (row['platform'] or '')|lower }}" data-bid="{{ row['bid_amount'] or 0 }}" data-status="{{ row['status'] or '' }}" data-complexity="{{ row['complexity_score'] or 0 }}">
+            {% set row_jt = row.get("job_type") or "freelance" %}
+            <td class="hide-mobile" style="white-space:nowrap">{{ row["date_sent"] or "—" }}</td>
+            <td class="hide-mobile" style="white-space:nowrap">
+              {{ row["platform"] or "—" }}
+              {% if row_jt == "fulltime" %}<span class="jobtype-badge ft" title="Full-time">FT</span>
+              {% elif row_jt == "parttime" %}<span class="jobtype-badge pt" title="Part-time">PT</span>
+              {% elif row_jt == "freelance" %}<span class="jobtype-badge fr" title="Freelance">FR</span>{% endif %}
+            </td>
+            <td><a href="{{ url_for('tracker.application_detail', app_id=row['id']) }}" class="detail-link">{{ row["job_title"] }}</a></td>
+            <td class="hide-mobile">{{ row["client_name"] or "—" }}</td>
+            <td class="hide-mobile" style="white-space:nowrap">
+              {% if row["bid_amount"] %}
+                {{ "$%.0f"|format(row["bid_amount"]) }}{% if row_jt == "fulltime" %}<span style="font-size:10px;color:var(--text-muted)">/yr</span>{% endif %}
+              {% else %}—{% endif %}
+            </td>
+            <td><span class="badge badge-{{ row['status'] }}">{{ row["status"] }}</span></td>
+            <td class="hide-mobile" style="white-space:nowrap">{{ row["follow_up_date"] or "—" }}</td>
+            <td class="hide-mobile" style="text-align:center">{{ row["complexity_score"] or "—" }}</td>
+            <td class="hide-mobile notes-cell" title="{{ notes_text }}">{{ notes_text[:60] + "…" if notes_text|length > 60 else notes_text }}</td>
+            <td style="white-space:nowrap; vertical-align:middle">
+              {% if row_jt == "fulltime" or (row["platform"] or "")|lower in ("indeed", "linkedin") %}
+                {% if resume_lookup.get(row['id']) %}
+                <a href="{{ url_for('tracker.resume_view', filename=resume_lookup.get(row['id'])) }}"
+                   target="_blank" class="draft-btn"
+                   style="background:#27ae60; text-decoration:none; display:inline-block;">View Resume</a>
+                {% else %}
+                <form method="POST" action="{{ url_for('tracker.create_resume') }}" style="display:inline">
+                  <input type="hidden" name="app_id" value="{{ row['id'] }}">
+                  <input type="hidden" name="job_title" value="{{ row['job_title'] | e }}">
+                  <input type="hidden" name="job_url" value="{{ (row['job_url'] or '') | e }}">
+                  <input type="hidden" name="job_description" value="{{ (row['notes'] or '') | e }}">
+                  <input type="hidden" name="company_name" value="{{ (row['client_name'] or '') | e }}">
+                  <input type="hidden" name="back_url" value="{{ url_for('tracker.index') }}">
+                  <button type="submit" class="draft-btn" style="background:#0a66c2">Create Resume</button>
+                </form>
+                {% endif %}
+              {% endif %}
+              <button class="proposal-btn" id="pbtn-{{ row['id'] }}" onclick="toggleProposal({{ row['id'] }})">Proposal</button>
+              <a href="{{ url_for('tracker.edit_application', app_id=row['id']) }}" class="edit-btn">Edit</a>
+              <form method="POST" action="{{ url_for('tracker.delete_application_route', app_id=row['id']) }}" style="display:inline"
+                    onsubmit="return confirm('Delete this application? This cannot be undone.')">
+                <button type="submit" class="delete-btn">Delete</button>
+              </form>
+            </td>
+          </tr>
+          <tr class="proposal-row" id="proposal-{{ row['id'] }}">
+            <td colspan="10" style="padding:0; border-bottom:1px solid var(--border)">
+              <div class="proposal-panel">{% if proposal_text %}{{ proposal_text }}{% else %}<em>No proposal logged.</em>{% endif %}</div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── In Progress: mobile card view ── -->
+  <div class="mobile-cards">
+    {% for row in sections.in_progress %}
+    <div class="job-card">
+      <div class="job-card-title">
+        <a href="{{ url_for('tracker.application_detail', app_id=row['id']) }}">{{ row["job_title"] }}</a>
+      </div>
+      <div class="job-card-meta">
+        <span class="badge badge-{{ row['status'] }}">{{ row["status"] }}</span>
+        {% if row.get("platform") %}<span class="jc-pill">{{ row["platform"] }}</span>{% endif %}
+        {% if row.get("bid_amount") %}<span class="jc-pill">${{ "%.0f"|format(row["bid_amount"]) }}</span>{% endif %}
+        {% if row.get("follow_up_date") %}<span class="jc-pill">FU: {{ row["follow_up_date"] }}</span>{% endif %}
+      </div>
+      <div class="job-card-actions">
+        <a href="{{ url_for('tracker.application_detail', app_id=row['id']) }}" class="jc-btn jc-btn-primary">View</a>
+        <a href="{{ url_for('tracker.edit_application', app_id=row['id']) }}" class="jc-btn">Edit</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+    <p class="empty-state">No applications in progress.</p>
+  {% endif %}
+</div>
+
+<!-- ══ SECTION 3: Follow-up Sent ══ -->
+{% if sections.followup_sent %}
+<div class="card">
+  <h2>Follow-up Sent ({{ sections.followup_sent | length }})</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="hide-mobile">Date Sent</th><th class="hide-mobile">Platform</th><th>Job Title</th><th class="hide-mobile">Client</th><th class="hide-mobile">Bid</th><th>Next Follow-up</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in sections.followup_sent %}
+        <tr class="row-followup">
+          <td class="hide-mobile" style="white-space:nowrap">{{ row["date_sent"] or "—" }}</td>
+          <td class="hide-mobile" style="white-space:nowrap">{{ row["platform"] or "—" }}</td>
+          <td><a href="{{ url_for('tracker.application_detail', app_id=row['id']) }}" class="detail-link">{{ row["job_title"] }}</a></td>
+          <td class="hide-mobile">{{ row["client_name"] or "—" }}</td>
+          <td class="hide-mobile" style="white-space:nowrap">{{ "$%.0f"|format(row["bid_amount"]) if row["bid_amount"] else "—" }}</td>
+          <td style="white-space:nowrap">{{ row["follow_up_date"] or "—" }}</td>
+          <td style="white-space:nowrap">
+            <a href="{{ url_for('tracker.edit_application', app_id=row['id']) }}" class="edit-btn">Edit</a>
+            <form method="POST" action="{{ url_for('tracker.delete_application_route', app_id=row['id']) }}" style="display:inline"
+                  onsubmit="return confirm('Delete this application? This cannot be undone.')">
+              <button type="submit" class="delete-btn">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── Follow-up Sent: mobile card view ── -->
+  <div class="mobile-cards">
+    {% for row in sections.followup_sent %}
+    <div class="job-card">
+      <div class="job-card-title">
+        <a href="{{ url_for('tracker.application_detail', app_id=row['id']) }}">{{ row["job_title"] }}</a>
+      </div>
+      <div class="job-card-meta">
+        <span class="badge badge-{{ row['status'] }}">{{ row["status"] }}</span>
+        {% if row.get("platform") %}<span class="jc-pill">{{ row["platform"] }}</span>{% endif %}
+        {% if row.get("follow_up_date") %}<span class="jc-pill amber">Next: {{ row["follow_up_date"] }}</span>{% endif %}
+      </div>
+      <div class="job-card-actions">
+        <a href="{{ url_for('tracker.application_detail', app_id=row['id']) }}" class="jc-btn jc-btn-primary">View</a>
+        <a href="{{ url_for('tracker.edit_application', app_id=row['id']) }}" class="jc-btn">Edit</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- ══ SECTION 5: Skipped Jobs (collapsed) ══ -->
+{% if skipped_jobs %}
+<div class="card">
+  <div class="skipped-header" onclick="toggleSkipped()">
+    <span class="skipped-arrow" id="skipped-arrow">&#9654;</span>
+    <h2>Skipped Jobs ({{ skipped_jobs | length }})</h2>
+  </div>
+  <div id="skipped-body">
+
+    <!-- ─── Learning Data panel ─────────────────────────────── -->
+    <div style="margin: 16px 0 20px; padding: 14px 16px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 6px;">
+      <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); margin-bottom: 10px; font-weight: 600;">Learning Data</div>
+      {% if weighted_skip_tags %}
+      <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">
+        {{ skip_learning_stats.total_events }} skip event(s) tracked over {{ skip_learning_stats.days_tracked }} day(s) &mdash; {{ weighted_skip_tags | length }} tag(s) active
+      </div>
+      {% for t in weighted_skip_tags[:10] %}
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+        <span style="min-width:160px; font-size:12px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="{{ t.tag }}">{{ t.tag }}</span>
+        <div style="flex:1; background:var(--border); border-radius:3px; height:7px; overflow:hidden;">
+          <div style="width:{{ (t.weight * 100)|int }}%; background:var(--text-muted); height:100%; border-radius:3px;"></div>
+        </div>
+        <span style="font-size:11px; color:var(--text-muted); min-width:70px; text-align:right;">{{ t.count }}x &nbsp; {{ "%.2f"|format(t.weight) }}</span>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div style="font-size:12px; color:var(--text-muted);">No skip patterns recorded yet. Tags are tracked each time you skip a job.</div>
+      {% endif %}
+    </div>
+    <!-- ─── Skipped jobs table ──────────────────────────────── -->
+    <div class="table-wrap" style="margin-top:12px">
+      <table>
+        <thead>
+          <tr>
+            <th class="hide-mobile">Skipped</th><th class="hide-mobile">Platform</th><th>Job Title</th><th class="hide-mobile">Budget</th>
+            <th>Score</th><th class="hide-mobile">Reasons</th><th class="hide-mobile">Apply Later</th><th class="hide-mobile">Notes</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sj in skipped_jobs %}
+          {% set rc = "row-archived" if sj["archived"] else "" %}
+          <tr class="{{ rc }}">
+            <td class="hide-mobile" style="white-space:nowrap">{{ sj["skipped_at"][:10] if sj["skipped_at"] else "—" }}</td>
+            <td class="hide-mobile" style="white-space:nowrap">{{ sj["platform"] or "—" }}</td>
+            <td>
+              {% if sj["job_url"] %}<a href="{{ sj['job_url'] }}" class="job-link" target="_blank" rel="noopener">{{ sj["job_title"] }}</a>
+              {% else %}{{ sj["job_title"] or "—" }}{% endif %}
+            </td>
+            <td class="hide-mobile" style="white-space:nowrap">{{ "$%.0f"|format(sj["budget"]) if sj["budget"] else "—" }}</td>
+            <td style="text-align:center">
+              {% if sj["ai_score"] %}{% set sc = sj["ai_score"] %}
+                <span class="score-badge {{ 'high' if sc >= 8 else 'mid' if sc >= 6 else '' }}">{{ sc }}/10</span>
+              {% else %}<span class="score-badge">—</span>{% endif %}
+            </td>
+            <td class="hide-mobile">
+              {% set all_tags = ((sj["reasons"] or "") + ("," if sj["reasons"] and sj["custom_tags"] else "") + (sj["custom_tags"] or "")).split(",") %}
+              {% for tag in all_tags %}{% set t = tag.strip() %}{% if t %}
+                <span class="skip-badge">{{ t }}</span>
+              {% endif %}{% endfor %}
+            </td>
+            <td class="hide-mobile" style="white-space:nowrap">
+              {% if sj["apply_later_date"] %}
+                {% if sj["apply_later_date"] <= today %}
+                  <span style="color:#f0834a;font-weight:bold">{{ sj["apply_later_date"] }} (due)</span>
+                {% elif (sj["apply_later_date"] | string)[:10] <= (today[:7] + "-" + "%02d"|format((today[8:10]|int) + 3)) %}
+                  <span style="color:#c9a227">{{ sj["apply_later_date"] }}</span>
+                {% else %}
+                  {{ sj["apply_later_date"] }}
+                {% endif %}
+              {% else %}—{% endif %}
+            </td>
+            <td class="hide-mobile" style="max-width:220px">
+              {% set note_text = sj["notes"] or "" %}
+              {% if note_text | length > 60 %}
+                <span id="note-short-{{ sj['id'] }}">{{ note_text[:60] }}&hellip; <button class="notes-expand-toggle" onclick="toggleNote({{ sj['id'] }})">show more</button></span>
+                <span id="note-full-{{ sj['id'] }}" style="display:none; white-space:pre-wrap; word-break:break-word; font-size:13px;">{{ note_text }} <button class="notes-expand-toggle" onclick="toggleNote({{ sj['id'] }})">show less</button></span>
+              {% else %}
+                {{ note_text or "—" }}
+              {% endif %}
+            </td>
+            <td style="white-space:nowrap; vertical-align:middle">
+              {% if not sj["archived"] %}
+              <form method="POST" action="{{ url_for('tracker.restore_job_route', job_id=sj['id']) }}" style="display:inline">
+                <button type="submit" class="restore-btn">Restore</button>
+              </form>
+              <form method="POST" action="{{ url_for('tracker.archive_job_route', job_id=sj['id']) }}" style="display:inline">
+                <button type="submit" class="archive-btn">Archive</button>
+              </form>
+              {% else %}
+              <span style="color:var(--text-label);font-size:12px">Archived</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if sections.closed %}
+<div class="card">
+  <div class="closed-header" onclick="toggleClosed()">
+    <span class="closed-arrow" id="closed-arrow">&#9654;</span>
+    <h2>Closed ({{ sections.closed | length }})</h2>
+  </div>
+  <div id="closed-body">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="hide-mobile">Date Sent</th><th class="hide-mobile">Platform</th><th>Job Title</th><th class="hide-mobile">Client</th><th class="hide-mobile">Bid</th>
+            <th>Status</th><th class="hide-mobile">Deadline</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in sections.closed %}
+            {% set di = row["deadline_info"] %}
+            {% set rc = "row-won" if row["status"] == "won" else "row-closed" %}
+            <tr class="{{ rc }}">
+              <td class="hide-mobile" style="white-space:nowrap">{{ row["date_sent"] or "—" }}</td>
+              <td class="hide-mobile" style="white-space:nowrap">{{ row["platform"] or "—" }}</td>
+              <td><a href="{{ url_for('tracker.application_detail', app_id=row['id']) }}" class="detail-link">{{ row["job_title"] }}</a></td>
+              <td class="hide-mobile">{{ row["client_name"] or "—" }}</td>
+              <td class="hide-mobile" style="white-space:nowrap">{{ "$%.0f"|format(row["bid_amount"]) if row["bid_amount"] else "—" }}</td>
+              <td><span class="badge badge-{{ row['status'] }}">{{ row["status"] }}</span></td>
+              <td class="hide-mobile" style="white-space:nowrap">
+                {% if di is none %}<span class="deadline-muted">—</span>
+                {% elif di["colour"] %}
+                  <span class="deadline-{{ di['colour'] }}">{{ di["label"] }}</span><br>
+                  <small class="deadline-{{ di['colour'] }}">{{ di["days_left"] }}d {{ "overdue" if di["days_left"] < 0 else "left" }}</small>
+                {% else %}<span class="deadline-muted">{{ "not set" if row["status"] == "won" else "—" }}</span>
+                {% endif %}
+              </td>
+              <td style="white-space:nowrap; vertical-align:middle">
+                <a href="{{ url_for('tracker.edit_application', app_id=row['id']) }}" class="edit-btn">Edit</a>
+                <form method="POST" action="{{ url_for('tracker.delete_application_route', app_id=row['id']) }}" style="display:inline"
+                      onsubmit="return confirm('Delete this application? This cannot be undone.')">
+                  <button type="submit" class="delete-btn">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ══ Quick Apply Modal ══ -->
+<div class="modal-overlay" id="apply-modal" onclick="if(event.target===this)closeApplyModal()">
+  <div class="modal-box">
+    <h3>Mark as Applied</h3>
+    <div class="modal-job-title" id="apply-modal-title"></div>
+
+    <form method="POST" action="{{ url_for('tracker.quick_apply') }}" id="apply-form">
+      <input type="hidden" name="job_title"    id="apply-job-title"    value="">
+      <input type="hidden" name="platform"     id="apply-job-platform" value="">
+      <input type="hidden" name="job_url"      id="apply-job-url"      value="">
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px">
+        <div>
+          <label class="modal-section-label" style="display:block; margin-bottom:4px">Job Type</label>
+          <select name="job_type" id="apply-job-type" onchange="updateApplyModalLabels()" style="width:100%">
+            <option value="freelance">Freelance</option>
+            <option value="fulltime">Full-time</option>
+            <option value="parttime">Part-time</option>
+          </select>
+        </div>
+        <div>
+          <label class="modal-section-label" id="apply-bid-label" style="display:block; margin-bottom:4px">Bid Amount ($)</label>
+          <input type="number" step="0.01" name="bid_amount" id="apply-bid-input"
+                 placeholder="0" style="width:100%; box-sizing:border-box">
+          <small id="apply-hourly-hint" style="display:none; color:var(--text-muted); font-size:11px; margin-top:2px"></small>
+        </div>
+      </div>
+
+      <div class="modal-section-label">Notes <span style="font-weight:normal;text-transform:none;font-size:11px">(optional cliff notes about the posting)</span></div>
+      <textarea name="notes" id="apply-notes" style="min-height:60px"></textarea>
+
+      <div class="modal-actions">
+        <button type="submit" class="btn btn-primary">&#10003; Save &amp; Mark Applied</button>
+        <button type="button" class="btn btn-secondary" onclick="closeApplyModal()">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══ Skip Modal ══ -->
+<div class="modal-overlay" id="skip-modal" onclick="if(event.target===this)closeSkipModal()">
+  <div class="modal-box">
+    <h3>Skip Job</h3>
+    <div class="modal-job-title" id="skip-modal-title"></div>
+
+    <form method="POST" action="{{ url_for('tracker.skip_job_route') }}" id="skip-form">
+      <input type="hidden" name="job_title"    id="skip-job-title"    value="">
+      <input type="hidden" name="job_platform" id="skip-job-platform" value="">
+      <input type="hidden" name="job_channel"  id="skip-job-channel"  value="">
+      <input type="hidden" name="job_budget"   id="skip-job-budget"   value="">
+      <input type="hidden" name="job_score"    id="skip-job-score"    value="">
+      <input type="hidden" name="job_url"      id="skip-job-url"      value="">
+
+      <div class="modal-section-label">Reason for skipping</div>
+      <div class="checkbox-grid">
+        <label><input type="checkbox" class="skip-reason-cb" name="reasons" value="Not my skill set"> Not my skill set</label>
+        <label><input type="checkbox" class="skip-reason-cb" name="reasons" value="Too complex for now"> Too complex for now</label>
+        <label><input type="checkbox" class="skip-reason-cb" name="reasons" value="UX heavy"> UX heavy</label>
+        <label><input type="checkbox" class="skip-reason-cb" name="reasons" value="Client seems difficult"> Client seems difficult</label>
+        <label><input type="checkbox" class="skip-reason-cb" name="reasons" value="Out of free bids / platform paywall"> Out of free bids / platform paywall</label>
+        <label><input type="checkbox" class="skip-reason-cb" name="reasons" value="Already applied elsewhere"> Already applied elsewhere</label>
+        <label><input type="checkbox" class="skip-reason-cb" name="reasons" value="Salary too low"> Salary too low</label>
+        <label><input type="checkbox" class="skip-reason-cb" name="reasons" value="Location mismatch"> Location mismatch</label>
+        <label><input type="checkbox" class="skip-reason-cb" name="reasons" value="Ghost job / old posting"> Ghost job / old posting</label>
+        <label><input type="checkbox" class="skip-reason-cb" name="reasons" value="Requires certification I don't have"> Requires certification I don't have</label>
+        {% for tag in common_skip_tags %}
+        <label><input type="checkbox" class="skip-reason-cb" name="reasons" value="{{ tag }}"> {{ tag }}</label>
+        {% endfor %}
+      </div>
+
+      <div class="modal-section-label">Custom tags <span style="font-weight:normal;text-transform:none;font-size:11px">(comma separated)</span></div>
+      <input type="text" name="custom_tags" id="skip-custom-tags" placeholder="e.g. low budget, vague brief">
+
+      <div class="modal-section-label">Notes <span style="font-weight:normal;text-transform:none;font-size:11px">(optional)</span></div>
+      <textarea name="notes" id="skip-notes" style="min-height:60px"></textarea>
+
+      <!-- Default button row -->
+      <div class="modal-actions" id="skip-btn-row">
+        <button type="submit" class="btn btn-secondary"
+                onclick="document.getElementById('skip-apply-later-date').value=''">Skip Job</button>
+        <button type="button" class="btn btn-amber"
+                onclick="showApplyLaterPicker()">Apply Later</button>
+        <button type="button" class="btn btn-secondary" onclick="closeSkipModal()">Cancel</button>
+      </div>
+
+      <!-- Apply Later date picker (shown when Apply Later is clicked) -->
+      <div id="apply-later-picker-row">
+        <div class="modal-section-label">Apply later date</div>
+        <input type="date" name="apply_later_date" id="skip-apply-later-date">
+        <div class="modal-actions" style="margin-top:10px">
+          <button type="submit" class="btn btn-amber">Confirm Apply Later</button>
+          <button type="button" class="btn btn-secondary" onclick="hideApplyLaterPicker()">Back</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function toggleProposal(id) {
+    const panel = document.getElementById("proposal-" + id);
+    const btn   = document.getElementById("pbtn-" + id);
+    const isOpen = panel.classList.contains("open");
+    panel.classList.toggle("open", !isOpen);
+    btn.classList.toggle("active", !isOpen);
+  }
+
+  function updateHourlyEquiv(val) {
+    const annual = parseFloat(val) || 0;
+    const hourly = (annual / 2080).toFixed(2);
+    const el = document.getElementById("hourly-equiv");
+    if (el) el.textContent = "= $" + hourly + "/hr based on 40-hr work week";
+  }
+
+  function toggleForm() {
+    const section = document.getElementById("form-section");
+    const trigger = document.getElementById("form-trigger");
+    const isOpen  = section.classList.contains("open");
+    section.classList.toggle("open", !isOpen);
+    trigger.classList.toggle("open", !isOpen);
+  }
+
+  if ({{ "true" if editing else "false" }}) {
+    const section = document.getElementById("form-section");
+    const trigger = document.getElementById("form-trigger");
+    if (section) { section.classList.add("open"); }
+    if (trigger) { trigger.classList.add("open"); }
+  }
+
+  function toggleNote(id) {
+    const short = document.getElementById("note-short-" + id);
+    const full  = document.getElementById("note-full-"  + id);
+    if (!short || !full) return;
+    const isExpanded = full.style.display !== "none";
+    short.style.display = isExpanded ? ""     : "none";
+    full.style.display  = isExpanded ? "none" : "";
+  }
+
+  function toggleClosed() {
+    const body  = document.getElementById("closed-body");
+    const arrow = document.getElementById("closed-arrow");
+    const isOpen = body.classList.contains("open");
+    body.classList.toggle("open", !isOpen);
+    arrow.classList.toggle("open", !isOpen);
+  }
+
+  function toggleSkipped() {
+    const body  = document.getElementById("skipped-body");
+    const arrow = document.getElementById("skipped-arrow");
+    if (!body) return;
+    const isOpen = body.classList.contains("open");
+    body.classList.toggle("open", !isOpen);
+    arrow.classList.toggle("open", !isOpen);
+  }
+
+  function openSkipModal(btn) {
+    document.getElementById("skip-job-title").value    = btn.dataset.title    || "";
+    document.getElementById("skip-job-platform").value = btn.dataset.platform || "";
+    document.getElementById("skip-job-channel").value  = btn.dataset.channel  || "";
+    document.getElementById("skip-job-budget").value   = btn.dataset.budget   || "";
+    document.getElementById("skip-job-score").value    = btn.dataset.score    || "";
+    document.getElementById("skip-job-url").value      = btn.dataset.url      || "";
+    document.getElementById("skip-modal-title").textContent = btn.dataset.title || "";
+    document.getElementById("skip-modal").classList.add("open");
+    document.getElementById("skip-apply-later-date").value = "";
+    document.getElementById("skip-custom-tags").value = "";
+    document.getElementById("skip-notes").value = "";
+    document.querySelectorAll(".skip-reason-cb").forEach(cb => cb.checked = false);
+    document.getElementById("skip-btn-row").style.display         = "flex";
+    document.getElementById("apply-later-picker-row").style.display = "none";
+  }
+
+  function closeSkipModal() {
+    document.getElementById("skip-modal").classList.remove("open");
+  }
+
+  function showApplyLaterPicker() {
+    document.getElementById("skip-btn-row").style.display           = "none";
+    document.getElementById("apply-later-picker-row").style.display = "block";
+    document.getElementById("skip-apply-later-date").focus();
+  }
+
+  function hideApplyLaterPicker() {
+    document.getElementById("skip-apply-later-date").value          = "";
+    document.getElementById("apply-later-picker-row").style.display = "none";
+    document.getElementById("skip-btn-row").style.display           = "flex";
+  }
+
+  /* ── Quick Apply modal ────────────────────────────────────── */
+  function openApplyModal(btn) {
+    const jobType = btn.dataset.jobtype || "freelance";
+    document.getElementById("apply-job-title").value    = btn.dataset.title    || "";
+    document.getElementById("apply-job-platform").value = btn.dataset.platform || "";
+    document.getElementById("apply-job-url").value      = btn.dataset.url      || "";
+    document.getElementById("apply-modal-title").textContent = btn.dataset.title || "";
+    document.getElementById("apply-job-type").value     = jobType;
+    document.getElementById("apply-bid-input").value    = btn.dataset.budget   || "";
+    document.getElementById("apply-notes").value        = "";
+    document.getElementById("apply-modal").classList.add("open");
+    updateApplyModalLabels();
+  }
+
+  function closeApplyModal() {
+    document.getElementById("apply-modal").classList.remove("open");
+  }
+
+  function updateApplyModalLabels() {
+    const jt    = document.getElementById("apply-job-type").value;
+    const label = document.getElementById("apply-bid-label");
+    const hint  = document.getElementById("apply-hourly-hint");
+    const input = document.getElementById("apply-bid-input");
+    if (jt === "fulltime") {
+      label.textContent = "Expected Salary ($/year)";
+      hint.style.display = "block";
+      const annual = parseFloat(input.value) || 0;
+      hint.textContent = annual ? "= $" + (annual / 2080).toFixed(2) + "/hr (40-hr week)" : "Enter salary to see hourly equiv.";
+      input.oninput = function() {
+        const v = parseFloat(this.value) || 0;
+        hint.textContent = v ? "= $" + (v / 2080).toFixed(2) + "/hr (40-hr week)" : "Enter salary to see hourly equiv.";
+      };
+    } else {
+      label.textContent = "Bid Amount ($)";
+      hint.style.display = "none";
+      input.oninput = null;
+    }
+  }
+
+  /* ── Edit-form job type field labels ───────────────────────── */
+  function updateJobTypeFields() {
+    const jt      = (document.getElementById("form-job-type") || {}).value || "";
+    const bidLabel = document.getElementById("bid-label");
+    const bidHint  = document.getElementById("bid-hourly-hint");
+    const bidInput = document.getElementById("bid-input");
+    const estField = document.getElementById("estimated-days-field");
+    if (bidLabel) bidLabel.textContent = (jt === "fulltime") ? "Expected Salary ($/year)" : "Bid Amount ($)";
+    if (estField) estField.style.display = (jt === "fulltime") ? "none" : "";
+    if (bidHint && bidInput) {
+      if (jt === "fulltime") {
+        bidHint.style.display = "block";
+        const v = parseFloat(bidInput.value) || 0;
+        bidHint.textContent = v ? "= $" + (v / 2080).toFixed(2) + "/hr (40-hr week)" : "Enter salary to see hourly equiv.";
+        bidInput.oninput = function() {
+          const val = parseFloat(this.value) || 0;
+          bidHint.textContent = val ? "= $" + (val / 2080).toFixed(2) + "/hr (40-hr week)" : "Enter salary to see hourly equiv.";
+        };
+      } else {
+        bidHint.style.display = "none";
+        bidInput.oninput = null;
+      }
+    }
+  }
+
+  // Run on page load to set correct state for edit form (when editing a fulltime job)
+  document.addEventListener("DOMContentLoaded", function() {
+    if (document.getElementById("form-job-type")) { updateJobTypeFields(); }
+  });
+
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape") { closeSkipModal(); closeApplyModal(); }
+  });
+
+  // ── Available Jobs — filter, sort, search ──────────────────
+  function toggleFilterBar() {
+    const bar   = document.getElementById("job-filter-bar");
+    const arrow = document.getElementById("filter-bar-arrow");
+    if (!bar) return;
+    const isOpen = bar.style.display !== "none";
+    bar.style.display = isOpen ? "none" : "block";
+    arrow.classList.toggle("open", !isOpen);
+  }
+
+  function setScorePreset(val) {
+    document.getElementById("min-score-input").value = val;
+    syncScorePresets();
+    filterJobs();
+  }
+
+  function syncScorePresets() {
+    const val = parseInt(document.getElementById("min-score-input").value) || 0;
+    document.querySelectorAll(".score-preset").forEach(function(btn) {
+      btn.classList.toggle("active", parseInt(btn.dataset.val) === val);
+    });
+  }
+
+  // ── Populate Profile dropdown from job row data ──────────────
+  (function buildProfileDropdown() {
+    const tbody   = document.getElementById("available-jobs-tbody");
+    const sel     = document.getElementById("profile-select");
+    const grp     = document.getElementById("profile-filter-group");
+    if (!tbody || !sel || !grp) return;
+    const profiles = new Set();
+    tbody.querySelectorAll("tr[data-profile]").forEach(function(r) {
+      const p = r.dataset.profile;
+      if (p) profiles.add(p);
+    });
+    if (profiles.size === 0) return;
+    profiles.forEach(function(p) {
+      const opt = document.createElement("option");
+      opt.value = p; opt.textContent = p;
+      sel.appendChild(opt);
+    });
+    grp.style.display = "";
+  })();
+
+  /* ── Available Jobs: column sort state ── */
+  var _jobSortCol = 3;    // default: AI Score column
+  var _jobSortAsc = false; // default: descending
+
+  /* ── Available Jobs: pagination state ── */
+  var _pageSize = parseInt(localStorage.getItem('jobPageSize')) || 10;
+  var _currentPage = 1;
+
+  function filterJobs() {
+    const tbody = document.getElementById("available-jobs-tbody");
+    if (!tbody) return;
+    const rows        = Array.from(tbody.querySelectorAll("tr"));
+    const sortVal     = (document.getElementById("sort-select")      || {}).value || "score-desc";
+    const sourceVal   = (document.getElementById("source-select")    || {}).value || "";
+    const minScore    = parseInt((document.getElementById("min-score-input") || {}).value) || 0;
+    const jtVal       = (document.getElementById("jobtype-select")   || {}).value || "";
+    const profileVal  = (document.getElementById("profile-select")   || {}).value || "";
+    const search      = ((document.getElementById("job-search")      || {}).value || "").toLowerCase().trim();
+
+    rows.forEach(function(row) {
+      const score   = parseFloat(row.dataset.score)  || 0;
+      const source  = row.dataset.source   || "";
+      const jobtype = row.dataset.jobType  || "";  // dataset converts hyphen to camelCase
+      const profile = row.dataset.profile  || "";
+      const title   = row.dataset.title    || "";
+
+      const ok = (!sourceVal  || source  === sourceVal)
+              && (score >= minScore)
+              && (!jtVal      || jobtype === jtVal)
+              && (!profileVal || profile === profileVal)
+              && (!search     || title.includes(search));
+
+      row.style.display = ok ? "" : "none";
+    });
+
+    // Re-order DOM: visible rows sorted, hidden rows moved to end
+    const visible = rows.filter(function(r) { return r.style.display !== "none"; });
+    const hidden  = rows.filter(function(r) { return r.style.display === "none"; });
+
+    // Sort: column header sort takes precedence over dropdown
+    if (_jobSortCol >= 0) {
+      var keyMap = ['title', 'platform', 'budget', 'score'];
+      var key = keyMap[_jobSortCol];
+      var isNum = (_jobSortCol >= 2);
+      visible.sort(function(a, b) {
+        var av = a.dataset[key] || '';
+        var bv = b.dataset[key] || '';
+        var cmp;
+        if (isNum) {
+          var na = parseFloat(av) || 0;
+          var nb = parseFloat(bv) || 0;
+          // For score column: unscored jobs (0) always sink to bottom
+          if (_jobSortCol === 3) {
+            if (na === 0 && nb > 0) return 1;
+            if (nb === 0 && na > 0) return -1;
+          }
+          cmp = na - nb;
+        } else {
+          cmp = av.localeCompare(bv);
+        }
+        return _jobSortAsc ? cmp : -cmp;
+      });
+    } else {
+      visible.sort(function(a, b) {
+        if (sortVal === "score-desc") {
+          return (parseFloat(b.dataset.score) || 0) - (parseFloat(a.dataset.score) || 0);
+        } else if (sortVal === "score-asc") {
+          const sa = parseFloat(a.dataset.score) || 0;
+          const sb = parseFloat(b.dataset.score) || 0;
+          // Jobs with score 0 (unscored) always go to bottom in ascending sort too
+          if (sa === 0 && sb > 0) return 1;
+          if (sb === 0 && sa > 0) return -1;
+          return sa - sb;
+        } else if (sortVal === "budget-desc") {
+          return (parseFloat(b.dataset.budget) || 0) - (parseFloat(a.dataset.budget) || 0);
+        } else if (sortVal === "budget-asc") {
+          return (parseFloat(a.dataset.budget) || 0) - (parseFloat(b.dataset.budget) || 0);
+        } else if (sortVal === "title-asc") {
+          return (a.dataset.title || "").localeCompare(b.dataset.title || "");
+        }
+        return 0;
+      });
+    }
+
+    visible.forEach(function(r) { tbody.appendChild(r); });
+    hidden.forEach(function(r)  { tbody.appendChild(r); });
+
+    _currentPage = 1;
+    applyPagination();
+  }
+
+  function sortJobTable(col, type) {
+    if (_jobSortCol === col) {
+      _jobSortAsc = !_jobSortAsc;
+    } else {
+      _jobSortCol = col;
+      _jobSortAsc = (type === 'str'); // strings default asc, numbers default desc
+    }
+    // Update arrow indicators
+    for (var i = 0; i < 4; i++) {
+      var el = document.getElementById('jarr-' + i);
+      if (el) el.textContent = '';
+    }
+    var activeArrow = document.getElementById('jarr-' + col);
+    if (activeArrow) activeArrow.textContent = _jobSortAsc ? '↑' : '↓';
+    filterJobs();
+  }
+
+  function onDropdownSort() {
+    // Dropdown sort: deactivate column sort and clear arrows
+    _jobSortCol = -1;
+    for (var i = 0; i < 4; i++) {
+      var el = document.getElementById('jarr-' + i);
+      if (el) el.textContent = '';
+    }
+    filterJobs();
+  }
+
+  /* ── Available Jobs: pagination ── */
+  function setPageSize(size) {
+    _pageSize = size;
+    _currentPage = 1;
+    localStorage.setItem('jobPageSize', size);
+    document.querySelectorAll('.page-size-btn').forEach(function(btn) {
+      var val = btn.textContent === 'All' ? 0 : parseInt(btn.textContent);
+      btn.classList.toggle('active', val === size);
+    });
+    applyPagination();
+  }
+
+  function changePage(delta) {
+    _currentPage += delta;
+    applyPagination();
+  }
+
+  function applyPagination() {
+    var tbody = document.querySelector('#available-jobs-table tbody');
+    var cardsContainer = document.getElementById('available-jobs-cards');
+
+    // Count visible table rows (not hidden by filter)
+    var allRows = tbody ? Array.from(tbody.querySelectorAll('tr')) : [];
+    var visibleRows = allRows.filter(function(r) { return r.style.display !== 'none'; });
+    var total = visibleRows.length;
+
+    var countEl = document.getElementById('avail-count');
+    var pageNav = document.getElementById('page-nav');
+
+    if (_pageSize === 0 || _pageSize >= total) {
+      // Show all
+      visibleRows.forEach(function(r) { r.classList.remove('page-hidden'); });
+      if (cardsContainer) {
+        Array.from(cardsContainer.querySelectorAll('.job-card')).forEach(function(c) {
+          c.style.display = '';
+        });
+      }
+      if (pageNav) pageNav.style.display = 'none';
+      if (countEl) countEl.textContent = 'Showing ' + total + ' of ' + allRows.length;
+      return;
+    }
+
+    var totalPages = Math.ceil(total / _pageSize);
+    if (_currentPage > totalPages) _currentPage = totalPages;
+    if (_currentPage < 1) _currentPage = 1;
+
+    var start = (_currentPage - 1) * _pageSize;
+    var end   = start + _pageSize;
+
+    // Paginate table rows
+    visibleRows.forEach(function(r, i) {
+      r.classList.toggle('page-hidden', i < start || i >= end);
+    });
+
+    // Paginate mobile cards (all cards shown — no filter on mobile)
+    if (cardsContainer) {
+      var cards = Array.from(cardsContainer.querySelectorAll('.job-card'));
+      cards.forEach(function(c, i) {
+        c.style.display = (i >= start && i < end) ? '' : 'none';
+      });
+    }
+
+    // Update nav and count
+    if (pageNav) pageNav.style.display = 'flex';
+    var showEnd = Math.min(end, total);
+    if (countEl) countEl.textContent = 'Showing ' + (start + 1) + '–' + showEnd + ' of ' + allRows.length;
+    var pageInfo = document.getElementById('page-info');
+    if (pageInfo) pageInfo.textContent = 'Page ' + _currentPage + ' of ' + totalPages;
+    var prevBtn = document.getElementById('prev-page');
+    var nextBtn = document.getElementById('next-page');
+    if (prevBtn) prevBtn.disabled = (_currentPage <= 1);
+    if (nextBtn) nextBtn.disabled = (_currentPage >= totalPages);
+  }
+
+  // Apply default sort and pagination on page load
+  document.addEventListener("DOMContentLoaded", function() {
+    if (!document.getElementById("available-jobs-tbody")) return;
+    // Sync page-size button with localStorage value
+    document.querySelectorAll('.page-size-btn').forEach(function(btn) {
+      var val = btn.textContent === 'All' ? 0 : parseInt(btn.textContent);
+      btn.classList.toggle('active', val === _pageSize);
+    });
+    filterJobs();
+  });
+
+  /* ── Mass Skip ─────────────────────────────────────────────── */
+  function massSkipVisible() {
+    const tbody = document.getElementById("available-jobs-tbody");
+    if (!tbody) return;
+
+    const visibleRows = Array.from(tbody.querySelectorAll("tr")).filter(function(r) {
+      return r.style.display !== "none";
+    });
+
+    if (!visibleRows.length) {
+      alert("No visible jobs to skip.");
+      return;
+    }
+
+    if (!confirm("Skip " + visibleRows.length + " visible job(s)? Each will be tagged with its auto-detected AI reason.")) {
+      return;
+    }
+
+    // Collect job data from each visible row's skip button
+    const jobs = [];
+    visibleRows.forEach(function(row) {
+      const skipBtn = row.querySelector(".skip-btn");
+      if (!skipBtn) return;
+      jobs.push({
+        title:    skipBtn.dataset.title    || "",
+        platform: skipBtn.dataset.platform || "",
+        channel:  skipBtn.dataset.channel  || "",
+        budget:   parseFloat(skipBtn.dataset.budget)  || null,
+        score:    parseInt(skipBtn.dataset.score, 10) || null,
+        url:      skipBtn.dataset.url      || "",
+        reason:   row.dataset.reason       || "",
+      });
+    });
+
+    const btn = document.getElementById("mass-skip-btn");
+    if (btn) { btn.disabled = true; btn.textContent = "Skipping\u2026"; }
+
+    fetch("/mass_skip", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ jobs: jobs }),
+    })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        window.location.reload();
+      })
+      .catch(function(err) {
+        alert("Mass skip failed: " + err);
+        if (btn) { btn.disabled = false; btn.textContent = "\uD83D\uDDD1 Skip All Visible"; }
+      });
+  }
+
+  function updateSkipBelowBtn(val) {
+    var btn = document.getElementById("skip-below-btn");
+    if (btn) btn.textContent = "\uD83D\uDDD1 Skip Below " + (parseInt(val) || 3);
+  }
+
+  function massSkipBelow() {
+    var maxScore = parseInt(document.getElementById("skip-below-input").value) || 3;
+    if (!confirm("Skip all AI-rejected jobs scoring " + maxScore + " or below?\nThey\u2019ll be auto-tagged with their skip reason. This cannot be undone.")) return;
+
+    var btn = document.getElementById("skip-below-btn");
+    if (btn) { btn.disabled = true; btn.textContent = "Skipping\u2026"; }
+
+    fetch("/mass_skip_below", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ max_score: maxScore }),
+    })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        alert("Done. " + (data.skipped_count || 0) + " job(s) skipped.");
+        window.location.reload();
+      })
+      .catch(function(err) {
+        alert("Skip failed: " + err);
+        if (btn) { btn.disabled = false; btn.textContent = "\uD83D\uDDD1 Skip Below " + maxScore; }
+      });
+  }
+
+  /* ── Generic table sorting ──────────────────────────────────── */
+  (function() {
+    var sortState = {};
+
+    document.querySelectorAll(".sortable-th").forEach(function(th) {
+      th.addEventListener("click", function() {
+        var tableId = th.dataset.table;
+        var sortKey = th.dataset.sort;
+        if (!tableId || !sortKey) return;
+
+        var table = document.getElementById(tableId);
+        if (!table) return;
+        var tbody = table.querySelector("tbody");
+        if (!tbody) return;
+
+        // Toggle direction
+        if (!sortState[tableId]) sortState[tableId] = {};
+        var prev = sortState[tableId].col;
+        if (prev === sortKey) {
+          sortState[tableId].dir = sortState[tableId].dir === "asc" ? "desc" : "asc";
+        } else {
+          sortState[tableId].col = sortKey;
+          sortState[tableId].dir = "desc";
+        }
+        var dir = sortState[tableId].dir;
+
+        // Update arrow indicators for this table
+        table.querySelectorAll(".sortable-th").forEach(function(h) {
+          var ind = h.querySelector(".sort-ind");
+          if (!ind) return;
+          if (h.dataset.sort === sortKey) {
+            ind.innerHTML = dir === "asc" ? "&#9650;" : "&#9660;";
+          } else {
+            ind.innerHTML = "";
+          }
+        });
+
+        // Collect rows (skip proposal sub-rows which follow their parent)
+        var rows = [];
+        var children = Array.from(tbody.children);
+        for (var i = 0; i < children.length; i++) {
+          var row = children[i];
+          if (row.dataset[sortKey] !== undefined || row.classList.contains("row-overdue") || row.classList.contains("row-apply-later")) {
+            var group = [row];
+            // Check if next sibling is a proposal-row (no data attributes)
+            if (i + 1 < children.length && children[i+1].classList.contains("proposal-row")) {
+              group.push(children[i+1]);
+              i++;
+            }
+            rows.push(group);
+          }
+        }
+
+        rows.sort(function(a, b) {
+          var va = a[0].dataset[sortKey] || "";
+          var vb = b[0].dataset[sortKey] || "";
+          // Try numeric comparison
+          var na = parseFloat(va);
+          var nb = parseFloat(vb);
+          if (!isNaN(na) && !isNaN(nb)) {
+            return dir === "asc" ? na - nb : nb - na;
+          }
+          // String comparison
+          return dir === "asc" ? va.localeCompare(vb) : vb.localeCompare(va);
+        });
+
+        // Re-append sorted rows
+        rows.forEach(function(group) {
+          group.forEach(function(el) { tbody.appendChild(el); });
+        });
+      });
+    });
+  })();
+</script>
+{% endblock %}

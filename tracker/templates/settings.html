@@ -1,0 +1,1481 @@
+{% extends "base.html" %}
+{% block title %}Settings — JobScoutAI{% endblock %}
+
+{% block extra_css %}
+    /* ── Settings mobile ── */
+    @media (max-width: 768px) {
+      .tab-nav {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        flex-wrap: nowrap;
+        gap: 4px;
+        padding-bottom: 4px;
+      }
+      .tab-btn {
+        font-size: 11px;
+        padding: 6px 10px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .stat-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .stat-box { padding: 10px 12px; }
+      .stat-box .val { font-size: 20px; }
+      .stat-box .lbl { font-size: 10px; }
+      .toggle-row { flex-direction: row; }
+      .toggle-row label { font-size: 14px; }
+      /* Override rows: stack on mobile */
+      .override-row, .override-col-hdr {
+        grid-template-columns: 1fr 1fr !important;
+      }
+    }
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Settings</h1>
+    <p class="subtitle">Configure the job hunting agent and tracker preferences.</p>
+  </div>
+</div>
+
+{% if saved %}
+<div class="save-msg success">&#10003; {{ saved }} settings saved.</div>
+{% endif %}
+{% if error %}
+<div class="save-msg error">&#9888; {{ error }}</div>
+{% endif %}
+
+<!-- ── Tab navigation ── -->
+<div class="tab-nav">
+  <button class="tab-btn{% if active_tab == 'scraper' %} active{% endif %}"        onclick="showTab('scraper')">Scraper</button>
+  <button class="tab-btn{% if active_tab == 'filter' %} active{% endif %}"         onclick="showTab('filter')">AI Filter</button>
+  <button class="tab-btn{% if active_tab == 'profile' %} active{% endif %}"        onclick="showTab('profile')">Profile</button>
+  <button class="tab-btn{% if active_tab == 'notifs' %} active{% endif %}"         onclick="showTab('notifs')">Notifications</button>
+  <button class="tab-btn{% if active_tab == 'overrides' %} active{% endif %}"      onclick="showTab('overrides')">Overrides</button>
+  <button class="tab-btn{% if active_tab == 'proposal_rules' %} active{% endif %}" onclick="showTab('proposal_rules')">Proposal Rules</button>
+  <button class="tab-btn{% if active_tab == 'scheduler' %} active{% endif %}"      onclick="showTab('scheduler')">Scheduler</button>
+  <button class="tab-btn{% if active_tab == 'profiles' %} active{% endif %}"       onclick="showTab('profiles')">Profiles</button>
+  <button class="tab-btn{% if active_tab == 'resume' %} active{% endif %}"        onclick="showTab('resume')">Resume</button>
+  <button class="tab-btn{% if active_tab == 'api_keys' %} active{% endif %}"     onclick="showTab('api_keys')">API Keys</button>
+</div>
+
+<!-- ══ TAB 1: Scraper ══ -->
+<div id="tab-scraper" class="tab-panel{% if active_tab == 'scraper' %} active{% endif %}">
+  <div class="card">
+    <form method="POST" action="{{ url_for('settings.settings_scraper_save') }}">
+      <p class="section-heading">Search &amp; Filter</p>
+      <div class="form-grid">
+        <div class="full-width">
+          <label>Keywords <span style="font-weight:normal;font-size:11px">(one per line)</span></label>
+          <textarea name="keywords" id="ta-keywords">{{ settings.KEYWORDS | join('\n') }}</textarea>
+          <p class="field-hint">These become real platform search requests — keep the list short.</p>
+        </div>
+        <div class="full-width">
+          <label>Filter Terms <span style="font-weight:normal;font-size:11px">(one per line)</span></label>
+          <textarea name="filter_terms" id="ta-filter_terms">{{ settings.FILTER_TERMS | join('\n') }}</textarea>
+          <p class="field-hint">Jobs must match at least one term to pass the keyword filter.</p>
+        </div>
+      </div>
+
+      <p class="section-heading">Budget</p>
+      <div class="form-grid">
+        <div>
+          <label>Minimum Budget ($)</label>
+          <input type="number" name="min_budget" value="{{ settings.MIN_BUDGET }}" min="0">
+        </div>
+        <div>
+          <label>Maximum Budget ($)</label>
+          <input type="number" name="max_budget" value="{{ settings.MAX_BUDGET }}" min="0">
+        </div>
+        <div>
+          <label>Minimum Hourly Rate ($/hr)</label>
+          <input type="number" name="min_hourly_rate" value="{{ settings.MIN_HOURLY_RATE }}" min="0">
+        </div>
+      </div>
+
+      <p class="section-heading">Availability &amp; Contact</p>
+      <div class="form-grid">
+        <div>
+          <label>Hours Per Week</label>
+          <input type="number" name="hours_per_week" value="{{ settings.HOURS_PER_WEEK }}" min="1" max="168">
+        </div>
+        <div>
+          <label>Notification Email</label>
+          <input type="email" name="notification_email" value="{{ settings.NOTIFICATION_EMAIL }}">
+        </div>
+      </div>
+
+      <p class="section-heading">Platforms — Built-in Sources</p>
+      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px; margin-top:6px">
+
+        <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; cursor:pointer">
+          <input type="checkbox" name="platform_freelancer" value="1"
+                 {% if 'freelancer' in settings.PLATFORMS %}checked{% endif %}
+                 style="width:auto; accent-color:#4f8ef7; margin-top:2px; flex-shrink:0">
+          <span>
+            <span style="font-size:14px; color:var(--text); font-weight:500">Freelancer.com</span>
+            <span style="display:block; font-size:11px; color:var(--text-muted); margin-top:2px">Custom HTML scraper — tested and working</span>
+          </span>
+        </label>
+
+        <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; cursor:pointer">
+          <input type="checkbox" name="platform_linkedin" value="1"
+                 {% if 'linkedin' in settings.PLATFORMS %}checked{% endif %}
+                 style="width:auto; accent-color:#0a66c2; margin-top:2px; flex-shrink:0">
+          <span>
+            <span style="font-size:14px; color:var(--text); font-weight:500">LinkedIn</span>
+            <span style="display:block; font-size:11px; color:var(--text-muted); margin-top:2px">Via JobSpy — tested and working</span>
+          </span>
+        </label>
+
+        <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; cursor:pointer">
+          <input type="checkbox" name="platform_indeed" value="1"
+                 {% if 'indeed' in settings.PLATFORMS %}checked{% endif %}
+                 style="width:auto; accent-color:#2557a7; margin-top:2px; flex-shrink:0">
+          <span>
+            <span style="font-size:14px; color:var(--text); font-weight:500">Indeed</span>
+            <span style="display:block; font-size:11px; color:var(--text-muted); margin-top:2px">
+              {% if browser_detected.firefox or browser_detected.chrome %}
+                &#10003; Browser ready — free via Selenium
+              {% elif scraper_api_key %}
+                ScraperAPI fallback active
+              {% else %}
+                Needs Firefox/Chrome or ScraperAPI key
+              {% endif %}
+            </span>
+          </span>
+        </label>
+
+        <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; cursor:pointer">
+          <input type="checkbox" name="platform_ziprecruiter" value="1"
+                 {% if 'ziprecruiter' in settings.PLATFORMS %}checked{% endif %}
+                 style="width:auto; accent-color:#5ba829; margin-top:2px; flex-shrink:0">
+          <span>
+            <span style="font-size:14px; color:var(--text); font-weight:500">ZipRecruiter</span>
+            <span style="display:block; font-size:11px; color:var(--text-muted); margin-top:2px">
+              {% if browser_detected.firefox or browser_detected.chrome %}
+                &#10003; Browser ready — free via Selenium
+              {% elif scraper_api_key %}
+                ScraperAPI fallback active
+              {% else %}
+                Needs Firefox/Chrome or ScraperAPI key
+              {% endif %}
+            </span>
+          </span>
+        </label>
+
+        <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; cursor:pointer">
+          <input type="checkbox" name="platform_craigslist" value="1"
+                 {% if 'craigslist' in settings.PLATFORMS %}checked{% endif %}
+                 style="width:auto; accent-color:#5c0099; margin-top:2px; flex-shrink:0">
+          <span>
+            <span style="font-size:14px; color:var(--text); font-weight:500">Craigslist</span>
+            <span style="display:block; font-size:11px; color:var(--text-muted); margin-top:2px">RSS feed (free, no CAPTCHA) + Selenium fallback</span>
+          </span>
+        </label>
+
+        <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; cursor:pointer; opacity:0.6">
+          <input type="checkbox" name="platform_pph" value="1"
+                 {% if 'peopleperhour' in settings.PLATFORMS %}checked{% endif %}
+                 style="width:auto; accent-color:var(--accent); margin-top:2px; flex-shrink:0">
+          <span>
+            <span style="font-size:14px; color:var(--text); font-weight:500">PeoplePerHour</span>
+            <span style="display:block; font-size:11px; color:var(--text-muted); margin-top:2px">Currently returns seller listings, not job postings — fix TBD</span>
+          </span>
+        </label>
+
+        <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; cursor:pointer">
+          <input type="checkbox" name="email_digest_enabled" value="1"
+                 {% if filter_cfg.email_digest_enabled %}checked{% endif %}
+                 style="width:auto; accent-color:#27ae60; margin-top:2px; flex-shrink:0">
+          <span>
+            <span style="font-size:14px; color:var(--text); font-weight:500">Email Digest</span>
+            <span style="display:block; font-size:11px; color:var(--text-muted); margin-top:2px">Scans Gmail for job notification emails — sources configured below</span>
+          </span>
+        </label>
+
+        <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; cursor:pointer">
+          <input type="checkbox" name="platform_upwork" value="1"
+                 {% if 'upwork' in settings.PLATFORMS %}checked{% endif %}
+                 style="width:auto; accent-color:#6fda44; margin-top:2px; flex-shrink:0">
+          <span>
+            <span style="font-size:14px; color:var(--text); font-weight:500">Upwork</span>
+            <span style="display:block; font-size:11px; color:var(--text-muted); margin-top:2px">
+              {% if browser_detected.firefox or browser_detected.chrome %}
+                &#10003; Browser ready — free via Selenium (JS-rendered, needs browser)
+              {% elif scraper_api_key %}
+                ScraperAPI fallback active
+              {% else %}
+                Needs Firefox/Chrome — RSS fallback may require Upwork login
+              {% endif %}
+            </span>
+          </span>
+        </label>
+
+        <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; cursor:pointer{% if not scraper_api_key %}; opacity:0.6{% endif %}">
+          <input type="checkbox" name="platform_google_jobs" value="1"
+                 {% if 'google_jobs' in settings.PLATFORMS %}checked{% endif %}
+                 style="width:auto; accent-color:#ea4335; margin-top:2px; flex-shrink:0">
+          <span>
+            <span style="font-size:14px; color:var(--text); font-weight:500">Google Jobs</span>
+            <span style="display:block; font-size:11px; color:var(--text-muted); margin-top:2px">
+              Via ScraperAPI structured endpoint — {% if scraper_api_key %}&#10003; configured{% else %}requires ScraperAPI key{% endif %}
+            </span>
+          </span>
+        </label>
+
+      </div>
+
+
+      <p class="section-heading">Scraping Method <span style="font-weight:normal;font-size:11px;color:var(--text-muted)">(how Indeed, ZipRecruiter &amp; Upwork are fetched)</span></p>
+      <div style="margin-bottom:16px">
+        <p class="field-hint" style="margin-bottom:10px">
+          A headless browser is <strong>free</strong> and handles JavaScript-rendered pages.
+          ScraperAPI is a paid fallback ($49/mo) used only when no browser is available.
+        </p>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:8px; margin-bottom:12px">
+          {% set _br = settings.SCRAPER_BROWSER | default('auto') %}
+          {% for val, label, hint in [
+              ('auto',       'Auto-detect',    'Undetected Chrome → Firefox → Chrome → ScraperAPI'),
+              ('undetected', 'Undetected Chrome', 'Best CAPTCHA avoidance — requires Chrome installed'),
+              ('firefox',    'Firefox only',   'Must have Firefox installed'),
+              ('chrome',     'Chrome only',    'Must have Chrome installed'),
+              ('scraperapi', 'ScraperAPI only', 'Skips browser entirely — requires key below'),
+          ] %}
+          <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 12px; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; cursor:pointer">
+            <input type="radio" name="scraper_browser" value="{{ val }}"
+                   {% if _br == val %}checked{% endif %}
+                   style="width:auto; margin-top:3px; flex-shrink:0">
+            <span>
+              <span style="font-size:14px; color:var(--text); font-weight:500">{{ label }}</span>
+              <span style="display:block; font-size:11px; color:var(--text-muted); margin-top:2px">{{ hint }}</span>
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+
+        <!-- Browser detection status -->
+        <div style="display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:var(--text-muted)">
+          <span>
+            {% if browser_detected.undetected_chrome %}
+              <span style="color:#27ae60">&#10003;</span> Undetected Chrome: installed
+            {% else %}
+              <span style="color:var(--text-muted)">&#8212;</span> Undetected Chrome: not installed
+            {% endif %}
+          </span>
+          <span>
+            {% if browser_detected.firefox %}
+              <span style="color:#27ae60">&#10003;</span> Firefox: detected
+            {% else %}
+              <span style="color:#e74c3c">&#10007;</span> Firefox: not found
+            {% endif %}
+          </span>
+          <span>
+            {% if browser_detected.chrome %}
+              <span style="color:#27ae60">&#10003;</span> Chrome: detected
+            {% else %}
+              <span style="color:#e74c3c">&#10007;</span> Chrome: not found
+            {% endif %}
+          </span>
+          <span>
+            {% if scraper_api_key %}
+              <span style="color:#27ae60">&#10003;</span> ScraperAPI: key configured
+            {% else %}
+              <span style="color:var(--text-muted)">&#8212;</span> ScraperAPI: no key
+            {% endif %}
+          </span>
+        </div>
+        <p class="field-hint" style="margin-top:6px">
+          First run with a browser will be slow (~30s) while the driver downloads. Subsequent runs are fast.
+          Undetected Chrome is recommended for CAPTCHA-heavy sites (Indeed, ZipRecruiter).
+          Install with: <code>pip install undetected-chromedriver</code>
+        </p>
+      </div>
+
+      <p class="section-heading">ScraperAPI <span style="font-weight:normal;font-size:11px;color:var(--text-muted)">(fallback for Indeed, ZipRecruiter, Google Jobs)</span></p>
+      <div class="form-grid">
+        <div>
+          <label>API Key <span style="font-weight:normal;font-size:11px">(from scraperapi.com — free tier available)</span></label>
+          <div style="display:flex; gap:8px; align-items:center">
+            <input type="password" name="scraper_api_key" id="scraper-api-key-input"
+                   value="{{ scraper_api_key }}"
+                   placeholder="{% if scraper_api_masked %}{{ scraper_api_masked }}{% else %}Paste your ScraperAPI key here{% endif %}"
+                   style="flex:1; font-family:monospace">
+            <button type="button" class="btn btn-secondary" style="font-size:12px; white-space:nowrap"
+                    onclick="testScraperKey()">&#9654; Test Key</button>
+          </div>
+          <p id="scraper-key-result" style="margin:4px 0 0; font-size:12px; color:var(--text-muted)">
+            {% if scraper_api_key %}&#10003; Key configured ({{ scraper_api_masked }}){% else %}Not configured{% endif %}
+          </p>
+        </div>
+      </div>
+
+      <p class="section-heading">Location</p>
+      <div class="form-grid">
+        <div class="full-width">
+          <label>Job Location <span style="font-weight:normal;font-size:11px">(used by JobSpy scrapers)</span></label>
+          <input type="text" name="job_location" value="{{ settings.JOB_LOCATION }}">
+          <p class="field-hint">City and state, e.g. "Salt Lake City, UT" or "Remote".</p>
+        </div>
+        <div class="full-width">
+          <label>Craigslist Region <span style="font-weight:normal;font-size:11px">(subdomain for local search)</span></label>
+          <input type="text" name="craigslist_region" value="{{ settings.CRAIGSLIST_REGION }}" placeholder="saltlakecity">
+          <p class="field-hint">Your local Craigslist subdomain, e.g. "saltlakecity", "newyork", "sfbay". <a href="https://www.craigslist.org/about/sites" target="_blank" rel="noopener" style="color:var(--accent)">Find yours here</a></p>
+        </div>
+        <div class="full-width">
+          <div class="toggle-row" style="margin-top:4px">
+            <div class="toggle-wrap">
+              <input type="checkbox" id="tog-remote" name="include_remote" value="1"
+                     {% if settings.INCLUDE_REMOTE %}checked{% endif %}>
+              <span class="toggle-slider"></span>
+            </div>
+            <label for="tog-remote">Include remote jobs</label>
+          </div>
+          <p class="field-hint" style="margin-top:4px">Also search for remote positions in addition to your location (JobSpy scrapers only — Freelancer is unaffected).</p>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Scraper Settings</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Email Digest Sources — separate form (HTML forbids nested forms) -->
+  <div class="card" style="margin-top:16px">
+    <form method="POST" action="{{ url_for('settings.settings_email_sources_save') }}">
+      <p class="section-heading">Email Digest Sources</p>
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px">
+        Add any job board that sends notification emails. The scraper will search Gmail
+        for emails from each enabled sender. Built-in parsers: <code>freelancer</code>, <code>indeed</code>.
+      </p>
+      <input type="hidden" name="email_src_count" id="email-src-count" value="{{ email_sources | length }}">
+      <div id="email-sources-list">
+        {% for src in email_sources %}
+        <div class="email-src-row" style="display:grid; grid-template-columns:1fr 2fr auto auto auto; gap:8px; align-items:center; margin-bottom:8px; padding:8px 10px; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px">
+          <input type="text" name="email_src_name_{{ loop.index0 }}"
+                 value="{{ src.name }}" placeholder="Source name" style="font-size:13px">
+          <input type="email" name="email_src_sender_{{ loop.index0 }}"
+                 value="{{ src.sender }}" placeholder="sender@example.com" style="font-size:13px">
+          <select name="email_src_parser_{{ loop.index0 }}" style="font-size:13px">
+            <option value="freelancer" {% if src.parser == 'freelancer' %}selected{% endif %}>Freelancer</option>
+            <option value="indeed"     {% if src.parser == 'indeed'     %}selected{% endif %}>Indeed</option>
+          </select>
+          <label style="display:flex; align-items:center; gap:5px; font-size:12px; font-weight:normal; white-space:nowrap; cursor:pointer">
+            <input type="checkbox" name="email_src_enabled_{{ loop.index0 }}" value="1"
+                   {% if src.enabled %}checked{% endif %} style="width:auto; margin:0">
+            Enabled
+          </label>
+          <button type="button" class="btn" style="padding:4px 10px; font-size:12px; background:#5a1010; color:#f08080; border-color:#7a2020"
+                  onclick="removeEmailSrc(this)">Remove</button>
+        </div>
+        {% endfor %}
+      </div>
+      <div style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap">
+        <button type="button" class="btn btn-secondary" onclick="addEmailSrc()" style="font-size:12px">+ Add Source</button>
+        <button type="submit" class="btn btn-primary" style="font-size:12px">Save Email Sources</button>
+      </div>
+    </form>
+  </div>
+  <script>
+  (function() {
+    function getCount() { return parseInt(document.getElementById("email-src-count").value) || 0; }
+    function setCount(n) { document.getElementById("email-src-count").value = n; }
+
+    window.addEmailSrc = function() {
+      var idx  = getCount();
+      var list = document.getElementById("email-sources-list");
+      var row  = document.createElement("div");
+      row.className = "email-src-row";
+      row.style.cssText = "display:grid;grid-template-columns:1fr 2fr auto auto auto;gap:8px;align-items:center;margin-bottom:8px;padding:8px 10px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:6px";
+      row.innerHTML =
+        '<input type="text" name="email_src_name_' + idx + '" placeholder="Source name" style="font-size:13px">' +
+        '<input type="email" name="email_src_sender_' + idx + '" placeholder="sender@example.com" style="font-size:13px">' +
+        '<select name="email_src_parser_' + idx + '" style="font-size:13px">' +
+          '<option value="freelancer">Freelancer</option>' +
+          '<option value="indeed">Indeed</option>' +
+        '</select>' +
+        '<label style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:normal;white-space:nowrap;cursor:pointer">' +
+          '<input type="checkbox" name="email_src_enabled_' + idx + '" value="1" checked style="width:auto;margin:0"> Enabled' +
+        '</label>' +
+        '<button type="button" class="btn" style="padding:4px 10px;font-size:12px;background:#5a1010;color:#f08080;border-color:#7a2020" onclick="removeEmailSrc(this)">Remove</button>';
+      list.appendChild(row);
+      setCount(idx + 1);
+    };
+
+    window.removeEmailSrc = function(btn) {
+      btn.closest(".email-src-row").remove();
+      var rows = document.querySelectorAll("#email-sources-list .email-src-row");
+      setCount(rows.length);
+      rows.forEach(function(row, i) {
+        row.querySelectorAll("[name]").forEach(function(el) {
+          el.name = el.name.replace(/_\d+$/, "_" + i);
+        });
+      });
+    };
+  })();
+  </script>
+</div>
+
+<!-- ══ TAB 2: AI Filter ══ -->
+<div id="tab-filter" class="tab-panel{% if active_tab == 'filter' %} active{% endif %}">
+  <div class="card">
+    <form method="POST" action="{{ url_for('settings.settings_filter_save') }}">
+      <p class="section-heading">Score Thresholds</p>
+      <div class="form-grid">
+        <div>
+          <label>Standard Job — Minimum Score (1-10)</label>
+          <input type="number" name="standard_min_score" value="{{ filter_cfg.standard_min_score }}" min="1" max="10">
+          <p class="field-hint">Jobs scoring below this are marked "skip".</p>
+        </div>
+        <div>
+          <label>Quick Win — Minimum Score (1-10)</label>
+          <input type="number" name="quick_win_min_score" value="{{ filter_cfg.quick_win_min_score }}" min="1" max="10">
+          <p class="field-hint">Hourly or low-budget jobs scoring below this are skipped.</p>
+        </div>
+        <div>
+          <label>Quick Win — Max Estimated Hours</label>
+          <input type="number" name="quick_win_max_hours" value="{{ filter_cfg.quick_win_max_hours }}" min="1" max="40">
+          <p class="field-hint">Used in the quick-win prompt to define "completable quickly".</p>
+        </div>
+      </div>
+
+      <p class="section-heading">Feature Toggles</p>
+      <div class="toggle-row">
+        <div class="toggle-wrap">
+          <input type="checkbox" id="tog-qw" name="quick_win_tier_enabled" value="1"
+                 {% if filter_cfg.quick_win_tier_enabled %}checked{% endif %}>
+          <span class="toggle-slider"></span>
+        </div>
+        <label for="tog-qw">Enable Quick Win tier (hourly &amp; low-budget jobs)</label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-wrap">
+          <input type="checkbox" id="tog-email" name="email_digest_enabled" value="1"
+                 {% if filter_cfg.email_digest_enabled %}checked{% endif %}>
+          <span class="toggle-slider"></span>
+        </div>
+        <label for="tog-email">Enable Gmail digest scraping <span style="font-weight:normal; font-size:11px; color:var(--text-muted)">(also configurable in Scraper tab)</span></label>
+      </div>
+
+      <p class="section-heading">AI Provider</p>
+      <div style="display:flex; gap:24px; flex-wrap:wrap; margin-bottom:12px">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer">
+          <input type="radio" name="ai_provider" value="claude"
+                 {% if settings.AI_PROVIDER == 'ollama' %}{% else %}checked{% endif %}
+                 style="accent-color:var(--accent)" onchange="updateOllamaSection()">
+          Claude (Anthropic API — requires API key)
+        </label>
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer">
+          <input type="radio" name="ai_provider" value="ollama"
+                 {% if settings.AI_PROVIDER == 'ollama' %}checked{% endif %}
+                 style="accent-color:var(--accent)" onchange="updateOllamaSection()">
+          Ollama (free, runs locally — <a href="https://ollama.com" target="_blank" rel="noopener" style="color:var(--accent)">install</a>)
+        </label>
+        <span id="ollama-status-badge" style="font-size:12px; padding:3px 10px; border-radius:10px; align-self:center; display:none"></span>
+      </div>
+      <div id="ollama-section" style="display:{% if settings.AI_PROVIDER == 'ollama' %}block{% else %}none{% endif %}">
+        <div class="form-grid">
+          <div>
+            <label>Ollama Model</label>
+            <input type="text" name="ollama_model" value="{{ settings.OLLAMA_MODEL }}" placeholder="llama3">
+            <p class="field-hint">Run <code>ollama list</code> to see installed models. Pull one with <code>ollama pull llama3</code>.</p>
+          </div>
+          <div>
+            <label>Ollama URL</label>
+            <input type="text" name="ollama_url" value="{{ settings.OLLAMA_URL }}" placeholder="http://localhost:11434">
+            <p class="field-hint">Default is localhost. Change only if running Ollama on a remote machine.</p>
+          </div>
+        </div>
+        <p class="field-hint" style="color:var(--text-muted); margin-top:4px">
+          &#9432; Ollama is used for job <strong>rating only</strong>. Proposal drafting and resume generation
+          always use Claude (higher quality output needed for those tasks).
+        </p>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save AI Filter Settings</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <form method="POST" action="{{ url_for('settings.settings_job_type_rules_save') }}">
+      <p class="section-heading">Job Type Detection</p>
+      <p class="field-hint" style="margin-bottom:16px">
+        Controls how jobs are classified as Freelance, Part-time, or Full-time before AI rating.
+        Keywords are checked first — an explicit "contract" marker in a LinkedIn job overrides
+        the "Full-time" source default.
+      </p>
+
+      <p class="section-heading" style="font-size:12px; margin-top:0">Source Defaults</p>
+      <table style="width:100%; border-collapse:collapse; margin-bottom:20px; font-size:13px">
+        <thead>
+          <tr>
+            <th style="text-align:left; padding:6px 10px; border-bottom:1px solid var(--border); color:var(--text-muted); font-weight:600">Source</th>
+            <th style="text-align:left; padding:6px 10px; border-bottom:1px solid var(--border); color:var(--text-muted); font-weight:600">Default job type (when no keywords match)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row_key, row_val, row_label in jtr_source_rows %}
+          <tr>
+            <td style="padding:7px 10px; border-bottom:1px solid var(--border)">{{ row_label }}</td>
+            <td style="padding:7px 10px; border-bottom:1px solid var(--border)">
+              <select name="source_default_{{ row_key }}" style="width:160px; padding:4px 8px; background:var(--bg-secondary); color:var(--text); border:1px solid var(--border); border-radius:4px">
+                <option value="freelance" {% if row_val == "freelance" %}selected{% endif %}>Freelance</option>
+                <option value="parttime"  {% if row_val == "parttime"  %}selected{% endif %}>Part-time</option>
+                <option value="fulltime"  {% if row_val == "fulltime"  %}selected{% endif %}>Full-time</option>
+              </select>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <p class="section-heading" style="font-size:12px; margin-top:0">Keyword Overrides <span style="font-weight:normal; color:var(--text-muted); font-size:11px">(one per line — matched case-insensitively in title + description)</span></p>
+      <div class="form-grid">
+        <div>
+          <label>Full-time keywords</label>
+          <textarea name="fulltime_keywords" rows="4" style="font-family:monospace; font-size:12px">{{ jtr_fulltime_kw }}</textarea>
+          <p class="field-hint">When found, overrides source default → Full-time.</p>
+        </div>
+        <div>
+          <label>Part-time keywords</label>
+          <textarea name="parttime_keywords" rows="4" style="font-family:monospace; font-size:12px">{{ jtr_parttime_kw }}</textarea>
+          <p class="field-hint">When found, overrides source default → Part-time. Checked first.</p>
+        </div>
+        <div>
+          <label>Freelance keywords</label>
+          <textarea name="freelance_keywords" rows="4" style="font-family:monospace; font-size:12px">{{ jtr_freelance_kw }}</textarea>
+          <p class="field-hint">When found, overrides source default → Freelance.</p>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Job Type Rules</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <form method="POST" action="{{ url_for('settings.settings_rating_prompts_save') }}">
+      <p class="section-heading">AI Rating Prompts</p>
+      <p class="field-hint" style="margin-bottom:4px">
+        These are the exact instructions sent to Claude when rating each job.
+        Use <code style="font-size:11px">{placeholder}</code> syntax for dynamic values.
+        Literal curly braces in JSON examples must be doubled: <code style="font-size:11px">&#123;&#123; &#125;&#125;</code>
+      </p>
+      <p class="field-hint" style="margin-bottom:16px; color:#e67e22">
+        &#9888; The prompts must end with the JSON format instructions and example.
+        If you delete them, the scraper will produce parse errors.
+      </p>
+
+      <p class="section-heading" style="font-size:12px; margin-top:0">Available placeholders</p>
+      <p style="font-size:11px; color:var(--text-muted); font-family:monospace; margin-bottom:20px; line-height:2">
+        <strong>Standard:</strong>
+        {primary_skills} &nbsp; {secondary_skills} &nbsp; {avoid_list} &nbsp; {proof_points} &nbsp;
+        {availability_line} &nbsp; {time_note} &nbsp; {job_title} &nbsp; {job_budget} &nbsp;
+        {job_description} &nbsp; {skip_section} &nbsp; {scoring_threshold}
+        <br>
+        <strong>Quick Win:</strong>
+        {work_frame} &nbsp; {job_title} &nbsp; {job_budget} &nbsp; {job_description} &nbsp;
+        {skip_section} &nbsp; {type_note} &nbsp; {scoring_threshold}
+      </p>
+
+      <div style="margin-bottom:20px">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px">
+          <label style="margin:0; font-weight:600">Standard Job Rating Prompt</label>
+          <button type="button" class="btn btn-sec" style="font-size:11px; padding:3px 10px"
+                  onclick="resetPrompt('standard')">&#8635; Reset to Default</button>
+        </div>
+        <p class="field-hint" style="margin-bottom:6px">
+          Used for jobs with budget &ge; minimum. Scored on skill match.
+        </p>
+        <textarea name="rating_prompt_standard" id="ta-rating-standard"
+                  style="min-height:360px; font-family:monospace; font-size:12px; line-height:1.55">{{ rating_prompt_standard }}</textarea>
+      </div>
+
+      <div style="margin-bottom:20px">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px">
+          <label style="margin:0; font-weight:600">Quick Win Rating Prompt</label>
+          <button type="button" class="btn btn-sec" style="font-size:11px; padding:3px 10px"
+                  onclick="resetPrompt('quickwin')">&#8635; Reset to Default</button>
+        </div>
+        <p class="field-hint" style="margin-bottom:6px">
+          Used for low-budget or hourly-rate jobs. Scored on task simplicity.
+        </p>
+        <textarea name="rating_prompt_quickwin" id="ta-rating-quickwin"
+                  style="min-height:300px; font-family:monospace; font-size:12px; line-height:1.55">{{ rating_prompt_quickwin }}</textarea>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Rating Prompts</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══ TAB 3: Profile ══ -->
+<div id="tab-profile" class="tab-panel{% if active_tab == 'profile' %} active{% endif %}">
+  <div class="card">
+    <form method="POST" action="{{ url_for('settings.settings_profile_save') }}">
+      <p class="section-heading">Skills</p>
+      <div class="form-grid">
+        <div class="full-width">
+          <label>Primary Skills <span style="font-weight:normal;font-size:11px">(one per line)</span></label>
+          <textarea name="primary_skills" id="ta-primary_skills">{{ profile.primary_skills | join('\n') }}</textarea>
+          {% if unlocked_primary %}
+          <p style="margin:4px 0 0;font-size:11px;color:var(--text-muted)">&#9733; Promoted by winning jobs: {{ unlocked_primary | join(', ') }}</p>
+          {% endif %}
+        </div>
+        <div class="full-width">
+          <label>Secondary Skills <span style="font-weight:normal;font-size:11px">(one per line)</span></label>
+          <textarea name="secondary_skills" id="ta-secondary_skills">{{ profile.secondary_skills | join('\n') }}</textarea>
+          {% if unlocked_secondary %}
+          <p style="margin:4px 0 0;font-size:11px;color:var(--text-muted)">&#9733; Added by winning jobs: {{ unlocked_secondary | join(', ') }}</p>
+          {% endif %}
+        </div>
+        <div class="full-width">
+          <label>Topics to Avoid <span style="font-weight:normal;font-size:11px">(one per line)</span></label>
+          <textarea name="avoid" id="ta-avoid">{{ profile.avoid | join('\n') }}</textarea>
+        </div>
+        <div class="full-width">
+          <label>HR Filler Terms to Ignore <span style="font-weight:normal;font-size:11px">(one per line)</span></label>
+          <textarea name="ignore_skills" id="ta-ignore_skills">{{ profile.ignore_skills | join('\n') }}</textarea>
+          <p class="field-hint">Common HR buzzwords that appear on every listing. Excluded from the Skills Gap analysis — do not affect job scoring.</p>
+        </div>
+        <div class="full-width">
+          <label>Proof Points <span style="font-weight:normal;font-size:11px">(one per line — used as style examples in AI prompts)</span></label>
+          <textarea name="proof_points" id="ta-proof_points">{{ profile.proof_points | join('\n') }}</textarea>
+        </div>
+      </div>
+
+      <p class="section-heading" style="margin-top:24px">Employment Preferences</p>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px 24px; align-items:start">
+        <div>
+          <label>Open to Full-time Employment</label>
+          <div class="toggle-row" style="margin-top:6px">
+            <div class="toggle-wrap">
+              <input type="checkbox" id="tog-fulltime" name="open_to_fulltime" value="1"
+                     {% if profile.get("open_to_fulltime", true) %}checked{% endif %}>
+              <span class="toggle-slider"></span>
+            </div>
+            <label for="tog-fulltime" style="font-weight:normal; cursor:pointer">Enabled</label>
+          </div>
+          <p style="margin:4px 0 0; font-size:12px; color:var(--text-muted)">
+            When ON, LinkedIn and Indeed jobs are rated on skill match.<br>
+            When OFF, full-time postings are auto-skipped without AI call.
+          </p>
+        </div>
+        <div>
+          <label>Minimum Annual Salary ($)</label>
+          <input type="number" name="min_annual_salary" id="min-salary-input"
+                 value="{{ profile.get('min_annual_salary', 55000) }}" min="0" step="1000"
+                 oninput="updateHourlyEquiv(this.value)">
+          <p id="hourly-equiv" style="margin:4px 0 0; font-size:12px; color:var(--text-muted)">
+            = ${{ "%.2f"|format(profile.get('min_annual_salary', 55000) / 2080) }}/hr based on 40-hr work week
+          </p>
+        </div>
+        <div style="grid-column: 1 / -1">
+          <label>Accepted Job Types</label>
+          <div style="display:flex; flex-direction:row; align-items:center; gap:24px; margin-top:8px">
+            <label style="display:flex; align-items:center; gap:6px; font-weight:normal; cursor:pointer; white-space:nowrap">
+              <input type="checkbox" name="accepted_freelance" value="1" style="width:auto; margin:0"
+                     {% if "freelance" in (profile.get("accepted_job_types") or []) %}checked{% endif %}>
+              Freelance / Contract
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; font-weight:normal; cursor:pointer; white-space:nowrap">
+              <input type="checkbox" name="accepted_parttime" value="1" style="width:auto; margin:0"
+                     {% if "parttime" in (profile.get("accepted_job_types") or []) %}checked{% endif %}>
+              Part-time
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; font-weight:normal; cursor:pointer; white-space:nowrap">
+              <input type="checkbox" name="accepted_fulltime" value="1" style="width:auto; margin:0"
+                     {% if "fulltime" in (profile.get("accepted_job_types") or []) %}checked{% endif %}>
+              Full-time
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Profile</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══ TAB 4: Notifications ══ -->
+<div id="tab-notifs" class="tab-panel{% if active_tab == 'notifs' %} active{% endif %}">
+  <div class="card">
+    <form method="POST" action="{{ url_for('settings.settings_notifications_save') }}">
+      <p class="section-heading">Email Address</p>
+      <div class="form-grid">
+        <div>
+          <label>Notification Email</label>
+          <input type="email" name="notification_email" value="{{ notif_cfg.notification_email }}">
+        </div>
+      </div>
+      <p class="section-heading">Send Email When</p>
+      <div class="toggle-row">
+        <div class="toggle-wrap">
+          <input type="checkbox" id="tog-n1" name="send_on_new_jobs" value="1"
+                 {% if notif_cfg.send_on_new_jobs %}checked{% endif %}>
+          <span class="toggle-slider"></span>
+        </div>
+        <label for="tog-n1">New jobs found after a scraper run</label>
+      </div>
+      <p class="notif-desc">
+        <strong>ON:</strong> Email sent listing new standard jobs and quick wins with scores and AI reasons.<br>
+        <strong>OFF:</strong> No email sent even if jobs are found.
+      </p>
+      <div class="toggle-row" style="margin-top:8px">
+        <div class="toggle-wrap">
+          <input type="checkbox" id="tog-n2" name="send_on_followup_due" value="1"
+                 {% if notif_cfg.send_on_followup_due %}checked{% endif %}>
+          <span class="toggle-slider"></span>
+        </div>
+        <label for="tog-n2">A follow-up is due today</label>
+      </div>
+      <p class="notif-desc">
+        <strong>ON:</strong> Email sent when any application has a follow-up date of today or earlier.<br>
+        <strong>OFF:</strong> Follow-up reminders suppressed.
+      </p>
+      <div class="toggle-row" style="margin-top:8px">
+        <div class="toggle-wrap">
+          <input type="checkbox" id="tog-n3" name="send_on_nothing_new" value="1"
+                 {% if notif_cfg.send_on_nothing_new %}checked{% endif %}>
+          <span class="toggle-slider"></span>
+        </div>
+        <label for="tog-n3">Scraper ran but found nothing new</label>
+      </div>
+      <p class="notif-desc">
+        <strong>ON:</strong> Email sent confirming the scraper ran with a suggestion to adjust filters if this persists.<br>
+        <strong>OFF:</strong> Silent run when nothing is found.
+      </p>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Notification Settings</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══ TAB 6: Overrides ══ -->
+<div id="tab-overrides" class="tab-panel{% if active_tab == 'overrides' %} active{% endif %}">
+  <div class="card">
+    <div class="instr-block">
+      <p>Tag weights are calculated automatically from your skip history. Use the sliders to override a weight manually.</p>
+      <p><strong>Temp:</strong> Override expires after the number of days you set. After expiry the calculated weight resumes.</p>
+      <p><strong>Perm Avoid:</strong> Adds the tag permanently to your profile avoid list. Jobs matching this tag will always score lower.</p>
+      <p><strong>Reset:</strong> Removes any manual override and returns to the calculated weight.</p>
+    </div>
+
+    {% if weighted_tags %}
+    <form method="POST" action="{{ url_for('settings.settings_overrides_save') }}">
+      <input type="hidden" name="tag_count" value="{{ weighted_tags | length }}">
+
+      <div class="override-col-hdr">
+        <span>Tag</span>
+        <span>Weight Override</span>
+        <span>Val</span>
+        <span>Temporary</span>
+        <span>Perm Avoid</span>
+        <span>Reset</span>
+      </div>
+
+      {% for t in weighted_tags %}
+      {% set i = loop.index0 %}
+      {% set ov = overrides.get(t.tag, {}) %}
+      <div class="override-row">
+        <input type="hidden" name="tag_name_{{ i }}" value="{{ t.tag | e }}">
+        <div class="tag-name" title="{{ t.tag }}">{{ t.tag }}</div>
+        <div>
+          <input type="range" min="0" max="100"
+                 value="{{ ((ov.weight_override if ov.weight_override is not none else t.weight) * 100)|int }}"
+                 name="tag_weight_{{ i }}"
+                 id="rng_{{ i }}"
+                 oninput="document.getElementById('rval_{{ i }}').textContent=parseFloat(this.value/100).toFixed(2)">
+        </div>
+        <div class="range-val" id="rval_{{ i }}">{{ "%.2f"|format(ov.weight_override if ov.weight_override is not none else t.weight) }}</div>
+        <div>
+          <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px">
+            <input type="checkbox" id="temp_{{ i }}" name="tag_temp_{{ i }}" value="1"
+                   {% if ov.get('temporary') %}checked{% endif %}
+                   style="width:auto; accent-color:var(--accent)"
+                   onchange="toggleDays({{ i }})">
+            <label for="temp_{{ i }}" class="small-label">Temp</label>
+          </div>
+          <div id="days_{{ i }}" class="temp-days{% if ov.get('temporary') %} visible{% endif %}">
+            <input type="number" class="days-input" name="tag_days_{{ i }}"
+                   value="{{ ov.get('days', 7) }}" min="1" max="365" placeholder="days">
+          </div>
+        </div>
+        <div style="text-align:center">
+          <input type="checkbox" id="avoid_{{ i }}" name="tag_avoid_{{ i }}" value="1"
+                 {% if ov.get('permanent_avoid') %}checked{% endif %}
+                 style="width:auto; accent-color:var(--accent)">
+        </div>
+        <div>
+          <label style="display:flex; align-items:center; gap:5px; font-size:12px; cursor:pointer; color:var(--text-muted)">
+            <input type="checkbox" name="tag_reset_{{ i }}" value="1"
+                   style="width:auto; accent-color:#c0392b">
+            Reset
+          </label>
+        </div>
+      </div>
+      {% endfor %}
+
+      <div class="form-actions" style="margin-top:20px">
+        <button type="submit" class="btn btn-primary">Save Overrides</button>
+      </div>
+    </form>
+    {% else %}
+    <p class="empty-state">No skip tags yet. Skip some jobs first to build up tag data.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ══ TAB 7: Proposal Rules ══ -->
+<div id="tab-proposal_rules" class="tab-panel{% if active_tab == 'proposal_rules' %} active{% endif %}">
+  <div class="card">
+    <form method="POST" action="{{ url_for('settings.settings_proposal_rules_save') }}">
+      <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px">
+        These rules are injected into every AI proposal draft. One rule per paragraph.
+        Changes take effect on the next proposal generated.
+      </p>
+      <div class="form-grid">
+        <div class="full-width">
+          <textarea name="proposal_rules_txt" id="ta-proposal_rules"
+                    style="min-height:420px; font-family:monospace; font-size:13px; line-height:1.6">{{ proposal_rules_txt }}</textarea>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Proposal Rules</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══ TAB 8: Scheduler ══ -->
+<div id="tab-scheduler" class="tab-panel{% if active_tab == 'scheduler' %} active{% endif %}">
+  <div class="card">
+    <form method="POST" action="{{ url_for('settings.settings_scheduler_save') }}">
+
+      <p class="section-heading">Auto-Scheduler</p>
+      <div class="instr-block">
+        <p>When enabled, the scraper runs automatically on the schedule you set below — no manual trigger needed.</p>
+        <p>The scheduler runs inside the tracker web app process. Keep the tracker running for automatic scrapes.</p>
+      </div>
+
+      <div class="toggle-row">
+        <div class="toggle-wrap">
+          <input type="checkbox" id="tog-sched-enabled" name="enabled" value="1"
+                 {% if scheduler_cfg.enabled %}checked{% endif %}>
+          <span class="toggle-slider"></span>
+        </div>
+        <label for="tog-sched-enabled">Enable auto-scheduler</label>
+      </div>
+
+      <p class="section-heading" style="margin-top:18px">Schedule Type</p>
+      <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:4px">
+        <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-size:14px; color:var(--text)">
+          <input type="radio" name="schedule_type" value="daily"
+                 {% if scheduler_cfg.schedule_type == 'daily' %}checked{% endif %}
+                 style="width:auto; accent-color:var(--accent)">
+          Run daily at a fixed time
+        </label>
+        <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-size:14px; color:var(--text)">
+          <input type="radio" name="schedule_type" value="interval"
+                 {% if scheduler_cfg.schedule_type == 'interval' %}checked{% endif %}
+                 style="width:auto; accent-color:var(--accent)">
+          Run every N hours
+        </label>
+      </div>
+
+      <p class="section-heading" style="margin-top:18px">Schedule Settings</p>
+      <div class="form-grid">
+        <div>
+          <label>Daily run time (24-hr format)</label>
+          <input type="time" name="sched_time" value="{{ scheduler_cfg.time }}">
+          <p class="field-hint">Used when "Run daily" is selected.</p>
+        </div>
+        <div>
+          <label>Interval (hours, 1-48)</label>
+          <input type="number" name="interval_hours" value="{{ scheduler_cfg.interval_hours }}" min="1" max="48">
+          <p class="field-hint">Used when "Run every N hours" is selected.</p>
+        </div>
+      </div>
+
+      <p class="section-heading" style="margin-top:18px">Startup Behaviour</p>
+      <div class="toggle-row">
+        <div class="toggle-wrap">
+          <input type="checkbox" id="tog-run-on-startup" name="run_on_startup" value="1"
+                 {% if scheduler_cfg.run_on_startup %}checked{% endif %}>
+          <span class="toggle-slider"></span>
+        </div>
+        <label for="tog-run-on-startup">Run scraper once immediately when the tracker starts</label>
+      </div>
+
+      <p class="section-heading" style="margin-top:18px">Status</p>
+      <div style="background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px; padding:12px 16px; font-size:13px; color:var(--text-muted)">
+        {% if scheduler_next_run %}
+          <span style="color:#27ae60">&#9679;</span>
+          Scheduler active &mdash; Next run: <strong style="color:var(--text)">{{ scheduler_next_run }}</strong>
+        {% elif scheduler_cfg.enabled %}
+          <span style="color:#f0c040">&#9679;</span>
+          Scheduler enabled but not yet applied &mdash; save settings to activate.
+        {% else %}
+          <span style="color:var(--text-muted)">&#9679;</span>
+          Scheduler disabled
+        {% endif %}
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Scheduler Settings</button>
+      </div>
+    </form>
+  </div>
+</div>
+<!-- ══ TAB 10: Resume ══ -->
+<div id="tab-resume" class="tab-panel{% if active_tab == 'resume' %} active{% endif %}">
+  <div class="card">
+    <form method="POST" action="{{ url_for('settings.settings_resume_content_save') }}">
+      <p class="section-heading">Contact Information</p>
+      <p class="field-hint" style="margin-bottom:8px">Used in the resume header. Saved to profile.json.</p>
+      <div class="form-grid">
+        <div>
+          <label>Full Name</label>
+          <input type="text" name="contact_name" value="{{ profile.get('contact_name', '') }}">
+        </div>
+        <div>
+          <label>Email</label>
+          <input type="email" name="contact_email" value="{{ profile.get('contact_email', '') }}">
+        </div>
+        <div>
+          <label>Phone</label>
+          <input type="text" name="contact_phone" value="{{ profile.get('contact_phone', '') }}">
+        </div>
+        <div>
+          <label>Location</label>
+          <input type="text" name="contact_location" value="{{ profile.get('contact_location', '') }}">
+        </div>
+      </div>
+
+      <p class="section-heading" style="margin-top:24px">Resume Content Library</p>
+      <p class="field-hint" style="margin-bottom:8px">Work history and bullet points &mdash; the AI selects from these when tailoring resumes. Only include TRUE experience.</p>
+      <div class="form-grid">
+        <div class="full-width">
+          <textarea name="resume_content_txt" style="min-height:400px; font-family:monospace; font-size:12px; white-space:pre-wrap">{{ resume_content_txt }}</textarea>
+        </div>
+      </div>
+
+      <p class="section-heading" style="margin-top:24px">Skills I'm Willing to Learn</p>
+      <p class="field-hint" style="margin-bottom:8px">The resume builder can mention these as "eager to learn" but will NEVER list them as current skills.</p>
+      <div class="form-grid">
+        <div class="full-width">
+          <textarea name="learning_interest" style="min-height:80px">{{ profile.get('learning_interest', []) | join('\n') }}</textarea>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Resume Content</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══ TAB 9: Profiles ══ -->
+<!-- ══ TAB 9: Resume ══ -->
+<div id="tab-resume" class="tab-panel{% if active_tab == 'resume' %} active{% endif %}">
+  <div class="card">
+    <form method="POST" action="{{ url_for('settings.settings_resume_content_save') }}">
+      <p class="section-heading">Contact Information</p>
+      <div class="form-grid">
+        <div>
+          <label>Name</label>
+          <input type="text" name="contact_name" value="{{ profile.get('contact_name', '') }}">
+        </div>
+        <div>
+          <label>Email</label>
+          <input type="email" name="contact_email" value="{{ profile.get('contact_email', '') }}">
+        </div>
+        <div>
+          <label>Phone</label>
+          <input type="tel" name="contact_phone" value="{{ profile.get('contact_phone', '') }}">
+        </div>
+        <div>
+          <label>Location</label>
+          <input type="text" name="contact_location" value="{{ profile.get('contact_location', '') }}">
+        </div>
+      </div>
+
+      <p class="section-heading" style="margin-top:24px">Resume Content Library</p>
+      <p class="field-hint" style="margin-bottom:10px">Work history and bullet points. The AI resume builder selects the most relevant content per job. Only include TRUE experience.</p>
+      <textarea name="resume_content" style="min-height:400px; font-family:monospace; font-size:12px; line-height:1.6; white-space:pre-wrap">{{ resume_content }}</textarea>
+
+      <p class="section-heading" style="margin-top:24px">Skills I'm Willing to Learn</p>
+      <p class="field-hint" style="margin-bottom:10px">One per line. The resume builder can mention these as "eager to learn" but will NEVER list them as current skills.</p>
+      <textarea name="learning_interest" style="min-height:100px">{{ (profile.get('learning_interest') or []) | join('\n') }}</textarea>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Resume Settings</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="tab-profiles" class="tab-panel{% if active_tab == 'profiles' %} active{% endif %}">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
+    <div>
+      <p class="section-heading" style="margin:0">Search Profiles</p>
+      <p style="font-size:12px; color:var(--text-muted); margin:4px 0 0">
+        Each profile has its own keywords, filter terms, and skills.
+        The scraper runs each enabled profile in sequence.
+      </p>
+    </div>
+    <button type="button" class="btn btn-primary" style="font-size:13px"
+            onclick="openNewProfileModal()">+ New Profile</button>
+  </div>
+
+  {% if profiles %}
+  <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(320px,1fr)); gap:14px">
+    {% for p in profiles %}
+    <div class="card" style="padding:14px 16px; position:relative">
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px">
+        <div>
+          <p style="font-size:16px; margin:0 0 4px; font-weight:600">
+            {{ p.get("icon", "") }} {{ p.name }}
+          </p>
+          <p style="font-size:11px; color:var(--text-muted); margin:0">
+            {{ (p.get("keywords") or []) | length }} keywords,
+            {{ (p.get("primary_skills") or []) | length }} primary skills
+          </p>
+        </div>
+        <div style="display:flex; gap:6px; flex-shrink:0">
+          <span style="font-size:11px; padding:2px 8px; border-radius:10px;
+                       background:{% if p.get('enabled', true) %}var(--success){% else %}var(--text-muted){% endif %};
+                       color:#fff">
+            {% if p.get("enabled", true) %}Enabled{% else %}Disabled{% endif %}
+          </span>
+        </div>
+      </div>
+
+      <div style="margin-top:10px; font-size:12px; color:var(--text-muted)">
+        {{ (p.get("primary_skills") or [])[:4] | join(", ") }}{% if (p.get("primary_skills") or []) | length > 4 %}&hellip;{% endif %}
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap">
+        <button type="button" class="btn btn-secondary" style="font-size:12px"
+                data-profile='{{ p | tojson }}'
+                onclick="editProfile(JSON.parse(this.dataset.profile))">&#9998; Edit</button>
+        <form method="POST" action="{{ url_for('settings.settings_profile_delete') }}"
+              style="display:inline"
+              onsubmit="return confirm('Delete profile {{ p.name }}?')">
+          <input type="hidden" name="profile_key" value="{{ p._key }}">
+          <button type="submit" class="btn"
+                  style="font-size:12px; background:#5a1010; color:#f08080; border-color:#7a2020">
+            &#128465; Delete
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card" style="text-align:center; padding:32px; color:var(--text-muted)">
+    <p style="margin:0 0 8px; font-size:14px">No profiles yet.</p>
+    <p style="margin:0; font-size:13px">Click <strong>+ New Profile</strong> to create your first search profile.</p>
+  </div>
+  {% endif %}
+
+  <!-- Profile edit / create modal -->
+  <div id="profile-modal" style="display:none; position:fixed; inset:0; z-index:999;
+       background:rgba(0,0,0,.5); align-items:center; justify-content:center">
+    <div style="background:var(--card); border:1px solid var(--border); border-radius:10px;
+                padding:24px 28px; max-width:680px; width:90%; max-height:90vh; overflow-y:auto">
+      <h2 id="profile-modal-title" style="margin:0 0 16px; font-size:16px">New Profile</h2>
+      <form method="POST" action="{{ url_for('settings.settings_profile_save_item') }}">
+        <input type="hidden" name="profile_key" id="pm-key">
+        <div class="form-grid">
+          <div>
+            <label>Profile Key <span style="font-weight:normal;font-size:11px">(filename, no spaces)</span></label>
+            <input type="text" id="pm-key-input" name="profile_key_display" placeholder="vba_freelance"
+                   oninput="if(!this.readOnly) document.getElementById('pm-key').value=this.value.toLowerCase().replace(/[^a-z0-9_-]/g,'_')">
+          </div>
+          <div>
+            <label>Display Name</label>
+            <input type="text" name="name" id="pm-name" placeholder="VBA Freelance">
+          </div>
+          <div>
+            <label>Icon <span style="font-weight:normal;font-size:11px">(emoji)</span></label>
+            <input type="text" name="icon" id="pm-icon" placeholder="⚡" style="max-width:80px">
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; padding-top:18px">
+            <input type="checkbox" name="enabled" id="pm-enabled" value="1" checked style="width:auto; margin:0">
+            <label for="pm-enabled" style="font-weight:normal; cursor:pointer">Enabled</label>
+          </div>
+          <div class="full-width">
+            <label>Keywords <span style="font-weight:normal;font-size:11px">(one per line)</span></label>
+            <textarea name="keywords" id="pm-keywords" style="min-height:80px"></textarea>
+          </div>
+          <div class="full-width">
+            <label>Filter Terms <span style="font-weight:normal;font-size:11px">(one per line)</span></label>
+            <textarea name="filter_terms" id="pm-filter-terms" style="min-height:60px"></textarea>
+          </div>
+          <div class="full-width">
+            <label>Primary Skills <span style="font-weight:normal;font-size:11px">(one per line)</span></label>
+            <textarea name="primary_skills" id="pm-primary-skills" style="min-height:60px"></textarea>
+          </div>
+          <div class="full-width">
+            <label>Secondary Skills <span style="font-weight:normal;font-size:11px">(one per line)</span></label>
+            <textarea name="secondary_skills" id="pm-secondary-skills" style="min-height:60px"></textarea>
+          </div>
+          <div>
+            <label>Min Budget ($)</label>
+            <input type="number" name="min_budget" id="pm-min-budget" value="200" min="0">
+          </div>
+          <div>
+            <label>Max Budget ($)</label>
+            <input type="number" name="max_budget" id="pm-max-budget" value="1500" min="0">
+          </div>
+          <div>
+            <label>Min Annual Salary ($)</label>
+            <input type="number" name="min_annual_salary" id="pm-salary" value="0" min="0">
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; padding-top:18px">
+            <input type="checkbox" name="open_to_fulltime" id="pm-fulltime" value="1" style="width:auto; margin:0">
+            <label for="pm-fulltime" style="font-weight:normal; cursor:pointer">Open to full-time</label>
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:16px; justify-content:flex-end">
+          <button type="button" class="btn btn-secondary" onclick="closeProfileModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TAB: API Keys ══ -->
+<div id="tab-api_keys" class="tab-panel{% if active_tab == 'api_keys' %} active{% endif %}">
+  <div class="card">
+    <form method="POST" action="{{ url_for('settings.settings_api_keys_save') }}">
+
+      <p class="section-heading">Anthropic (Claude AI)</p>
+      <p class="field-hint">Required for AI job rating and resume/proposal generation. Get your key at <a href="https://console.anthropic.com/" target="_blank" rel="noopener" style="color:var(--accent)">console.anthropic.com</a></p>
+      <div class="form-grid">
+        <div class="full-width" style="position:relative">
+          <label for="ak-anthropic">Anthropic API Key</label>
+          <div style="display:flex; gap:8px; align-items:center">
+            <input id="ak-anthropic" type="password" name="anthropic_api_key"
+                   value="{{ api_keys.anthropic_api_key }}" placeholder="sk-ant-..."
+                   style="flex:1; font-size:16px">
+            <button type="button" class="btn btn-secondary api-key-toggle" data-target="ak-anthropic"
+                    style="white-space:nowrap; padding:6px 12px">Show</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="section-heading" style="margin-top:24px">ScraperAPI (Optional)</p>
+      <p class="field-hint">Fallback for web scraping when Selenium is blocked. Get your key at <a href="https://www.scraperapi.com/" target="_blank" rel="noopener" style="color:var(--accent)">scraperapi.com</a></p>
+      <div class="form-grid">
+        <div class="full-width">
+          <label for="ak-scraper">ScraperAPI Key</label>
+          <div style="display:flex; gap:8px; align-items:center">
+            <input id="ak-scraper" type="password" name="scraper_api_key"
+                   value="{{ api_keys.scraper_api_key }}" placeholder="Your ScraperAPI key"
+                   style="flex:1; font-size:16px">
+            <button type="button" class="btn btn-secondary api-key-toggle" data-target="ak-scraper"
+                    style="white-space:nowrap; padding:6px 12px">Show</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="section-heading" style="margin-top:24px">Gmail OAuth (Optional)</p>
+      <p class="field-hint">Required for email digest scraping and sending notifications. Upload your <code>client_secret.json</code> from <a href="https://console.cloud.google.com/" target="_blank" rel="noopener" style="color:var(--accent)">Google Cloud Console</a></p>
+      <div class="form-grid">
+        <div class="full-width">
+          <label for="ak-gmail-path">Gmail Client Secret Path</label>
+          <input id="ak-gmail-path" type="text" name="gmail_client_secret_path"
+                 value="{{ api_keys.gmail_client_secret_path }}" placeholder="client_secret.json"
+                 style="font-size:16px">
+          <p class="field-hint">Path to your client_secret.json file. Default: client_secret.json in project root.</p>
+        </div>
+      </div>
+
+      <p class="section-heading" style="margin-top:24px">Notification Email</p>
+      <div class="form-grid">
+        <div class="full-width">
+          <label for="ak-email">Your Email Address</label>
+          <input id="ak-email" type="email" name="notification_email_env"
+                 value="{{ api_keys.notification_email }}" placeholder="you@example.com"
+                 style="font-size:16px">
+          <p class="field-hint">Email address for sending and receiving job notifications.</p>
+        </div>
+      </div>
+
+      <div style="margin-top:20px; padding:12px 14px; background:var(--bg-secondary); border:1px solid var(--border); border-radius:6px;">
+        <p style="font-size:12px; color:var(--text-muted); margin:0">
+          &#128274; Keys are stored in the <code>.env</code> file in your project folder. They are never sent to any external server. The <code>.env</code> file is excluded from version control.
+          Empty fields are ignored on save — existing keys are preserved.
+        </p>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save API Keys</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Hardcoded default prompts for the Reset buttons — sourced from filter.py constants.
+  const _DEFAULT_PROMPTS = {
+    standard: {{ rating_prompt_standard_default | tojson }},
+    quickwin:  {{ rating_prompt_quickwin_default  | tojson }},
+  };
+
+  function resetPrompt(which) {
+    const ta = document.getElementById("ta-rating-" + which);
+    if (!ta) return;
+    if (!confirm("Reset to the built-in default? Unsaved edits will be lost.")) return;
+    ta.value = _DEFAULT_PROMPTS[which] || "";
+  }
+
+  function testScraperKey() {
+    const input  = document.getElementById("scraper-api-key-input");
+    const result = document.getElementById("scraper-key-result");
+    if (result) { result.style.color = "var(--text-muted)"; result.textContent = "Testing\u2026"; }
+    fetch("/api/test-scraper-key")
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        if (!result) return;
+        if (d.valid) {
+          const cred = d.credits_remaining != null
+            ? " (" + d.credits_remaining + " / " + (d.credits_limit || "?") + " requests used)"
+            : "";
+          result.style.color = "var(--success)";
+          result.textContent = "\u2713 Key valid" + cred;
+        } else {
+          result.style.color = "var(--danger)";
+          result.textContent = "\u2717 " + (d.error || "Invalid key");
+        }
+      })
+      .catch(function(err) {
+        if (result) { result.style.color = "var(--danger)"; result.textContent = "Error: " + err; }
+      });
+  }
+
+  function openNewProfileModal() {
+    document.getElementById("profile-modal-title").textContent = "New Profile";
+    document.getElementById("pm-key").value         = "";
+    var keyInput = document.getElementById("pm-key-input");
+    keyInput.value    = "";
+    keyInput.readOnly = false;
+    keyInput.style.opacity = "";
+    document.getElementById("pm-name").value         = "";
+    document.getElementById("pm-icon").value         = "";
+    document.getElementById("pm-enabled").checked    = true;
+    document.getElementById("pm-keywords").value     = "";
+    document.getElementById("pm-filter-terms").value = "";
+    document.getElementById("pm-primary-skills").value   = "";
+    document.getElementById("pm-secondary-skills").value = "";
+    document.getElementById("pm-min-budget").value   = "200";
+    document.getElementById("pm-max-budget").value   = "1500";
+    document.getElementById("pm-salary").value       = "0";
+    document.getElementById("pm-fulltime").checked   = false;
+    var m = document.getElementById("profile-modal");
+    m.style.display = "flex";
+  }
+
+  function editProfile(p) {
+    document.getElementById("profile-modal-title").textContent = "Edit Profile: " + p.name;
+    document.getElementById("pm-key").value         = p._key || "";
+    var keyInput = document.getElementById("pm-key-input");
+    keyInput.value    = p._key || "";
+    keyInput.readOnly = true;
+    keyInput.style.opacity = "0.6";
+    document.getElementById("pm-name").value         = p.name || "";
+    document.getElementById("pm-icon").value         = p.icon || "";
+    document.getElementById("pm-enabled").checked    = p.enabled !== false;
+    document.getElementById("pm-keywords").value     = (p.keywords || []).join("\n");
+    document.getElementById("pm-filter-terms").value = (p.filter_terms || []).join("\n");
+    document.getElementById("pm-primary-skills").value   = (p.primary_skills || []).join("\n");
+    document.getElementById("pm-secondary-skills").value = (p.secondary_skills || []).join("\n");
+    document.getElementById("pm-min-budget").value   = p.min_budget  != null ? p.min_budget  : "200";
+    document.getElementById("pm-max-budget").value   = p.max_budget  != null ? p.max_budget  : "1500";
+    document.getElementById("pm-salary").value       = p.min_annual_salary != null ? p.min_annual_salary : "0";
+    document.getElementById("pm-fulltime").checked   = !!p.open_to_fulltime;
+    var m = document.getElementById("profile-modal");
+    m.style.display = "flex";
+  }
+
+  function closeProfileModal() {
+    document.getElementById("profile-modal").style.display = "none";
+  }
+
+  // Close modal on backdrop click
+  document.getElementById("profile-modal").addEventListener("click", function(e) {
+    if (e.target === this) closeProfileModal();
+  });
+
+  function showTab(name) {
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    const panel = document.getElementById("tab-" + name);
+    if (panel) panel.classList.add("active");
+    document.querySelectorAll(".tab-btn").forEach(b => {
+      if (b.getAttribute("onclick") === "showTab('" + name + "')") {
+        b.classList.add("active");
+      }
+    });
+    localStorage.setItem("rtf-settings-tab", name);
+  }
+
+  function toggleDays(i) {
+    const cb   = document.getElementById("temp_" + i);
+    const days = document.getElementById("days_" + i);
+    if (cb && days) {
+      days.classList.toggle("visible", cb.checked);
+    }
+  }
+
+  function filterTagRows(query) {
+    const q    = query.toLowerCase().trim();
+    const rows = document.querySelectorAll("#tag-table .tag-row");
+    rows.forEach(function(row) {
+      const tag = row.cells[0].textContent.toLowerCase();
+      row.style.display = (q === "" || tag.includes(q)) ? "" : "none";
+    });
+  }
+
+  function updateHourlyEquiv(val) {
+    const annual = parseFloat(val) || 0;
+    const hourly = (annual / 2080).toFixed(2);
+    const el = document.getElementById("hourly-equiv");
+    if (el) el.textContent = "= $" + hourly + "/hr based on 40-hr work week";
+  }
+
+  /* ── Sortable tag table ── */
+  var _tagSortCol = 2;
+  var _tagSortAsc = false;
+
+  function sortTagTable(col, type) {
+    if (_tagSortCol === col) {
+      _tagSortAsc = !_tagSortAsc;
+    } else {
+      _tagSortCol = col;
+      _tagSortAsc = (type === "str");
+    }
+
+    for (var i = 0; i < 5; i++) {
+      var el = document.getElementById("sarr-" + i);
+      if (el) el.textContent = "";
+    }
+    var activeArrow = document.getElementById("sarr-" + col);
+    if (activeArrow) activeArrow.textContent = _tagSortAsc ? "\u2191" : "\u2193";
+
+    var dataKeys = ["tag", "count", "weight", "first", "last"];
+    var key = dataKeys[col];
+    var tbody = document.querySelector("#tag-table tbody");
+    var rows  = Array.from(tbody.querySelectorAll(".tag-row"));
+
+    rows.sort(function(a, b) {
+      var av = a.dataset[key] || "";
+      var bv = b.dataset[key] || "";
+      var cmp;
+      if (type === "num") {
+        cmp = (parseFloat(av) || 0) - (parseFloat(bv) || 0);
+      } else if (type === "date") {
+        if (!av && !bv) return 0;
+        if (!av) return 1;
+        if (!bv) return -1;
+        cmp = av < bv ? -1 : av > bv ? 1 : 0;
+      } else {
+        cmp = av.localeCompare(bv);
+      }
+      return _tagSortAsc ? cmp : -cmp;
+    });
+
+    rows.forEach(function(r) { tbody.appendChild(r); });
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+    var tbl = document.getElementById("tag-table");
+    if (tbl) sortTagTable(2, "num");
+  });
+
+  /* Auto-resize textareas */
+  function autoResize(el) {
+    el.style.height = "auto";
+    el.style.height = (el.scrollHeight + 2) + "px";
+  }
+  document.querySelectorAll("textarea").forEach(function(ta) {
+    autoResize(ta);
+    ta.addEventListener("input", function() { autoResize(this); });
+  });
+
+  /* Restore last-used tab from localStorage */
+  /* ── Show/hide password toggle for API key inputs ── */
+  document.querySelectorAll(".api-key-toggle").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      const inp = document.getElementById(this.dataset.target);
+      if (!inp) return;
+      inp.type = inp.type === "password" ? "text" : "password";
+      this.textContent = inp.type === "password" ? "Show" : "Hide";
+    });
+  });
+
+  const serverTab = "{{ active_tab }}";
+  const storedTab = localStorage.getItem("rtf-settings-tab");
+  if (storedTab && storedTab !== serverTab) {
+    {% if not saved and not error %}
+    showTab(storedTab);
+    {% endif %}
+  }
+
+  /* ── Ollama section visibility + status badge ── */
+  function updateOllamaSection() {
+    var isOllama = document.querySelector('input[name="ai_provider"][value="ollama"]').checked;
+    document.getElementById("ollama-section").style.display = isOllama ? "block" : "none";
+    if (isOllama) checkOllamaStatus();
+  }
+
+  function checkOllamaStatus() {
+    var badge = document.getElementById("ollama-status-badge");
+    badge.textContent = "Checking...";
+    badge.style.color = "var(--text-muted)";
+    badge.style.background = "var(--bg-secondary)";
+    badge.style.display = "inline-block";
+    fetch("/api/ollama/status")
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.available) {
+          var modelList = data.models.length ? data.models.join(", ") : "no models pulled yet";
+          badge.textContent = "\u25cf Connected \u2014 " + modelList;
+          badge.style.color = "#27ae60";
+          badge.style.background = "rgba(39,174,96,0.12)";
+        } else {
+          badge.textContent = "\u25cf Not running \u2014 start with: ollama serve";
+          badge.style.color = "#e74c3c";
+          badge.style.background = "rgba(231,76,60,0.12)";
+        }
+      })
+      .catch(function() {
+        badge.textContent = "\u25cf Check failed";
+        badge.style.color = "var(--text-muted)";
+      });
+  }
+
+  // Auto-check on page load if ollama is already selected
+  (function() {
+    var ollamaRadio = document.querySelector('input[name="ai_provider"][value="ollama"]');
+    if (ollamaRadio && ollamaRadio.checked) {
+      checkOllamaStatus();
+    }
+  })();
+</script>
+{% endblock %}

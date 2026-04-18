@@ -1,0 +1,31 @@
+{
+  "source_defaults": {
+    "freelancer": "freelance",
+    "peopleperhour": "freelance",
+    "linkedin": "fulltime",
+    "indeed": "fulltime",
+    "craigslist": "freelance",
+    "ziprecruiter": "fulltime",
+    "glassdoor": "fulltime",
+    "google_jobs": "fulltime",
+    "manual": "freelance"
+  },
+  "fulltime_keywords": [
+    "full-time",
+    "full time",
+    "permanent",
+    "salaried"
+  ],
+  "parttime_keywords": [
+    "part-time",
+    "part time"
+  ],
+  "freelance_keywords": [
+    "contract",
+    "freelance",
+    "gig",
+    "project-based",
+    "fixed price",
+    "one-time"
+  ]
+}

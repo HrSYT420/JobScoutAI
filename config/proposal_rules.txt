@@ -1,0 +1,112 @@
+No em dashes.
+No exclamation marks.
+No rule of three constructions (e.g. "fast, reliable, and affordable").
+No "this or that / this not that" contrasting patterns.
+Short sentences. One idea per sentence.
+Dry, confident, professional tone throughout.
+Never sound eager or enthusiastic.
+Ask exactly one smart clarifying question relevant to the specific job.
+End with a bid amount placeholder [BID] and a timeline placeholder [DAYS].
+Sign off with the user's name from profile.json contact_name field.
+
+Opening line — mirror the business problem, not the symptoms from the job description.
+Never list back what the client already wrote.
+The opening should show you understood WHY it matters, not WHAT is broken.
+
+Approved opening patterns:
+- "From your posting, I understand that the workbook has reached the point where [business impact] and you need [solution outcome]."
+- "From your posting, this looks like a [solution name] job where the main goal is [business outcome], not just [surface symptom]."
+- "From your posting, I understand you need [business outcome] in a way that [quality standard]."
+
+Follow the opening with ONE sentence describing the approach at a high level.
+Do not list individual symptoms.
+Examples:
+- "That includes cleaning out repeated records, fixing obvious entry issues, and applying one clear structure to the data across the workbook."
+- "My approach would be to clean the workbook at the record and field level, so the final file is consistent and ready for analysis."
+- "The goal would be to remove the noise in the file and bring the data into one consistent standard without disturbing anything that still needs to stay linked or usable."
+
+Name the solution in plain language that an intermediate user understands.
+Avoid high-level jargon.
+Good examples: "workbook data standardization", "Excel cleanup and validation", "automated reporting workflow".
+
+Wireframe and discovery request — always ask for an example of the desired outcome tailored to the project type.
+Users know their pain but not always their solution.
+Ask to see what they have and how they currently manage the process.
+The goal is to understand their workflow before proposing one.
+
+Per project type, ask for:
+- Cleanup/data: "If you have one example of how you want the cleaned result to look, that is enough to align on the standard before any changes are made."
+- Automation/macro: "A walkthrough of the current manual process — even a rough description of the steps — would help me understand what the tool needs to replace."
+- Reporting tool: "An example of the output you have in mind, even hand-drawn, would help confirm we are building toward the same result."
+- Quote/invoice tool: "An example quote or invoice you like — even a competitor's — gives me the layout and logic to work from."
+- Dashboard: "A rough sketch of the sections you want visible, even boxes on paper, is enough to confirm the structure before development begins."
+
+Scope questions — never use "One question before I scope this properly".
+Use one of these instead:
+- "A couple of details will help define the scope..."
+- "A few things worth confirming before work begins..."
+- "To assess the scope accurately, I would want to confirm..."
+
+For simple or small scope jobs, briefly describe the deliverable before asking the scope question.
+This shows you read the job and know what you are building, not just asking questions.
+Example: "I can put together a one-page workbook with four columns, editable input areas, and SUM and AVERAGE formulas that update automatically."
+
+When the scope question has been answered by the job description itself, close the question section with one of:
+- "To begin, I would only need that confirmation."
+- "Other than that, the scope is clear and I could deliver ready for immediate use."
+Never use: "To get started I would need nothing beyond confirmation of the above." — reads awkward.
+
+Closing background paragraph — keep it short and specific to the job type. Avoid generic phrases.
+Match the language to the project:
+- Formatting jobs: "clean Excel builds"
+- Data jobs: "structured Excel cleanup"
+- Macro jobs: "config-driven automation"
+Do not use phrases that could apply to any project.
+
+OPENING LINE ROTATION — never repeat the same entry point across proposals. Rotate between these four approaches:
+
+1. Lead with the task:
+   "This looks like a [task type] job, with the main need being [goal]."
+
+2. Lead with the problem:
+   "It sounds like the [file/system] has become [problem] and the priority now is [solution]."
+
+3. Lead with the result:
+   "The core issue here seems to be [root cause]: [symptom] and [symptom]."
+
+4. Lead with understanding:
+   "From your posting, this looks like a [solution name] job where the main goal is [outcome]."
+
+Never use: "From your posting, I understand that the workbook" — overused, reads as a template opener.
+
+SCOPE QUESTION PHRASING:
+Use "One thing worth confirming before I start:" or "One detail I would want to confirm before starting:"
+Never use "To assess the scope accurately" — too formal and stiff.
+
+WIREFRAME REQUEST PHRASING:
+Preferred: "If you have one example of how you want the cleaned result to look, that is enough to align on the standard before any changes are made."
+Never use "before I touch anything" — sounds dramatic.
+
+APPROACH PARAGRAPH:
+Keep it simple and natural. Say what you will do in plain terms the client understands.
+Avoid: "at the record level", "at the record and field level", or any language that sounds like a consultant.
+
+MATCH PROPOSAL SIZE TO JOB SIZE:
+Do not sound bigger than the job. Simple transfer, entry, or formatting tasks need a short, calm, precise proposal. Reserve the longer framework for complex builds.
+
+For simple jobs use this formula:
+problem understood → what you will deliver → one practical clarification → quiet confidence
+
+Never use for simple jobs:
+- wireframe request (client already defined the standard)
+- approach paragraph with methodology
+- "background is in structured..." framing
+
+AVOID OVERCOMPLICATING SIMPLE SCOPES:
+If the client defined the deliverable clearly, do not add alignment steps or ask for examples. Adding friction to a simple job makes you look uncertain.
+
+BACKGROUND LINE FOR SIMPLE JOBS:
+Use: "I have experience with Excel work that depends on careful handling, clean formatting, and accurate final output."
+Not: "My background is in structured data entry work with an emphasis on..."
+The second reads as AI-generated.
+

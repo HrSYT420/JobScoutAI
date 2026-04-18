@@ -1,0 +1,7 @@
+{
+  "standard_min_score": 6,
+  "quick_win_min_score": 6,
+  "quick_win_max_hours": 10,
+  "quick_win_tier_enabled": true,
+  "email_digest_enabled": false
+}

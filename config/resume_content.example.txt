@@ -1,0 +1,51 @@
+# BASE RESUME CONTENT
+# The AI resume builder loads this file and selects the most relevant bullets per job.
+# Keep ALL bullet points here — the AI trims to fit one page.
+
+## CONTACT
+Name: [Your Name]
+Email: [your.email@example.com]
+Phone: [Your Phone]
+Location: [Your City, State]
+
+## EDUCATION
+Bachelor of Arts in Economics | University of Gdansk, Poland | 2011
+
+## EXPERIENCE
+
+### VENDOR MASTER DATA MANAGEMENT ANALYST | Boart Longyear | Salt Lake City, UT | Aug 2025 – Present
+- Maintain and govern vendor master records across multiple entities, ensuring accuracy, compliance, and audit readiness for month-end close and financial reporting.
+- Validate supplier information including tax IDs and banking details, enforcing internal controls that support procure-to-pay compliance and reduce reconciliation errors.
+- Authored a comprehensive Vendor Master Data Management handbook, enabling new team members to reach proficiency with minimal ramp-up.
+- Built a vendor deduplication system using advanced matching algorithms to identify and consolidate duplicate supplier records across 10,000+ entries, improving data quality for AP operations.
+- Developed automated validation tools for vendor record verification, ERP upload preparation, and structured audit trail generation, eliminating hours of manual review per cycle.
+- Research duplicate or conflicting supplier data, coordinate corrections with accounts payable and business stakeholders.
+- Built validation and audit-trail tools for vendor verification and ERP upload preparation.
+- Documented workflows and created team-ready guidance so recurring tasks are handled more consistently.
+
+### ACCOUNTS PAYABLE CLERK | Boart Longyear | Salt Lake City, UT | Jun 2022 – Jul 2025
+- Processed 1,000+ invoices monthly with 99%+ accuracy across multi-region AP operations spanning Africa, Latin America, and Western Europe.
+- Reconciled AP balances and supported month-end close processes, contributing to accurate and timely financial reporting.
+- Built an automated ERP upload generator that replaced a full day of manual data preparation with a configurable, one-click process, directly improving close cycle time.
+- Developed a payment batch validation tool that cross-references bank files against the Oracle supplier registry, catching discrepancies before they reach posting.
+- Managed complex invoice workflows and customs documentation, ensuring adherence to regional VAT, import duties, and legal requirements across multiple jurisdictions.
+- Provided training and support to colleagues on Oracle ERP, improving team-wide efficiency.
+- Investigated invoice, vendor, pricing, and payment discrepancies; worked with internal teams and suppliers to resolve issues.
+- Maintained Excel-based trackers, reconciliations, aging support files, and exception logs.
+- Prepared validated ERP upload files and organized backup documentation to support payment batches.
+
+### PRICING ANALYST | Franklin Templeton Investments | Sacramento, CA | Dec 2017 – Aug 2019
+- Ensured market valuations were accurate and timely across assigned security types; resolved daily pricing exceptions and supported audit compliance.
+- Developed spreadsheet automation tools to streamline daily valuation tasks, increasing team efficiency and reducing manual error rates.
+- Collaborated cross-functionally on process standardization initiatives and participated in production deployment testing.
+- Reviewed high-volume financial data for completeness and accuracy, resolved exceptions, and supported controlled daily reporting processes.
+
+## TECHNICAL PROJECTS (include only if the job emphasizes automation or technical skills)
+- Built a Python-based data acquisition and classification workflow with AI-powered scoring and web dashboard (JobScoutAI).
+- Developed 9 reusable VBA modules for text normalization, similarity scoring, structured logging, and currency conversion.
+- Built vendor deduplication engine for 500,000+ records with Oracle ERP validation integration.
+
+CRITICAL: If a job requires a tool the candidate has NEVER used, do NOT list it as a skill.
+Do NOT write "familiar" or "exposure to" for tools not in the candidate's profile.
+Instead, mention "comfortable learning new systems quickly" in the summary.
+Only list tools that appear in the candidate's profile.json skills.

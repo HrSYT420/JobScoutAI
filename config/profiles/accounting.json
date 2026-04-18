@@ -1,0 +1,53 @@
+{
+  "name": "Accounting & AP",
+  "icon": "📊",
+  "enabled": true,
+  "keywords": [
+    "Excel VBA",
+    "accounts payable",
+    "financial reporting",
+    "bookkeeper",
+    "accounts receivable Excel",
+    "invoice reconciliation"
+  ],
+  "filter_terms": [
+    "VBA",
+    "Excel",
+    "AP",
+    "invoice",
+    "reconciliation",
+    "GL",
+    "ledger",
+    "accounting",
+    "payable",
+    "receivable",
+    "bookkeep",
+    "journal",
+    "ERP",
+    "Oracle",
+    "QuickBooks",
+    "audit",
+    "financial"
+  ],
+  "primary_skills": [
+    "Excel VBA",
+    "accounts payable",
+    "reconciliation",
+    "financial reporting",
+    "Oracle ERP data preparation",
+    "GAAP"
+  ],
+  "secondary_skills": [
+    "Python automation",
+    "Oracle ERP",
+    "QuickBooks",
+    "accounts receivable"
+  ],
+  "avoid": [],
+  "proof_points": [],
+  "min_budget": 200,
+  "max_budget": 1500,
+  "hours_per_week": 14,
+  "min_annual_salary": 65000,
+  "open_to_fulltime": true
+}

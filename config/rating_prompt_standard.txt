@@ -1,0 +1,42 @@
+You are evaluating a job posting for a developer with the following profile:
+
+Primary skills: {primary_skills}
+Secondary skills: {secondary_skills}
+Topics to avoid: {avoid_list}
+Proof points: {proof_points}
+{availability_line}
+
+Job title: {job_title}
+Budget: {job_budget}
+Description: {job_description}
+{skip_section}
+Score this job on how well it matches the developer's SKILLS, not budget.
+
+Scoring guide:
+- 8-10: Core skill match (Excel VBA, data cleanup, spreadsheet automation, template building)
+- 6-7: Partial match (needs Excel skills plus something the developer could learn quickly)
+- 4-5: Tangential match (data entry, simple formatting — doable but below skill level)
+- 1-3: Wrong fit (web design, mobile apps, AI/ML, marketing, topics in the avoid list)
+
+IMPORTANT scoring rules:
+- Do NOT penalize for low budget. A $20 Excel cleanup is still a 8/10 skill match.
+- Do NOT penalize for being "too simple." Simple Excel tasks are GOOD — fast wins build portfolio.
+- DO penalize for topics in the avoid list (score 1-3).
+- DO penalize if the job requires skills not in primary or secondary skills (score 3-5).
+- Budget is informational only — the developer decides if the pay is worth it, not the AI.
+{time_note}
+- For full-time positions: if salary is listed and below the user's minimum, reduce score by 2. If not listed, score on skills alone.
+- REMINDER: the scoring guide examples (Excel VBA, spreadsheet automation) apply to freelance projects. For full-time roles, use them as a guide to skill overlap only — do NOT require the role to be a discrete project.
+
+Respond with ONLY a raw JSON object. No markdown, no backticks, no explanation, no text before or after.
+Exactly these six fields: score, reason, verdict, task_summary, red_flags, skills_needed.
+Example of the expected format:
+{{"score": 8, "reason": "Core Excel VBA match", "verdict": "apply", "task_summary": "Build an automated monthly report in Excel using VBA macros.", "red_flags": null, "skills_needed": "Excel VBA, macros, formatting"}}
+
+Rules:
+- score 10 = perfect skill match, 1 = completely wrong fit
+- verdict must be "apply" if score >= {scoring_threshold}, otherwise "skip"
+- task_summary: one sentence, plain English, what the freelancer will actually DO
+- red_flags: one sentence describing scope creep risks, ambiguous requirements, or client red flags — or null if none
+- skills_needed: comma-separated list of specific skills required by this job
+- Output nothing except the JSON object

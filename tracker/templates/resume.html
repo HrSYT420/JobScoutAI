@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Resume — {{ job_title }} — JobScoutAI{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px">
+  <div>
+    <h1>Tailored Resume</h1>
+    <p class="subtitle">Generated for: <strong>{{ job_title }}</strong>{% if company_name %} at <strong>{{ company_name }}</strong>{% endif %}</p>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap">
+    <a href="{{ url_for('tracker.resume_view', filename=filename) }}" target="_blank"
+       class="btn btn-secondary" style="font-size:13px">Open in Browser</a>
+    <a href="{{ url_for('tracker.resume_download', filename=filename) }}"
+       class="btn btn-primary" style="font-size:13px">Download HTML</a>
+    <button type="button" class="btn btn-secondary" style="font-size:13px"
+            onclick="toggleEditor()">Edit Resume</button>
+    <a href="{{ back_url }}" class="btn" style="font-size:13px">&#8592; Back to Tracker</a>
+  </div>
+</div>
+
+{% if warnings %}
+<div style="background:#fee; border:1px solid #c44; border-radius:8px; padding:14px 18px; margin-bottom:16px">
+  <p style="margin:0 0 8px; font-weight:bold; color:#a00">
+    The following skills are NOT in your profile. Verify or remove before sending:
+  </p>
+  <ul style="margin:0; padding-left:20px">
+    {% for skill in warnings %}
+    <li style="margin-bottom:4px; color:#a00">
+      <strong>{{ skill }}</strong>
+      <span style="font-size:12px; color:#666"> &mdash; not found in primary or secondary skills</span>
+    </li>
+    {% endfor %}
+  </ul>
+  <p style="margin:8px 0 0; font-size:12px; color:#666">
+    Use the Edit button above to fix the resume, or add these skills in Settings &gt; Profile if they are legitimate.
+  </p>
+</div>
+{% endif %}
+
+<div class="card" style="padding:0; overflow:hidden" id="resume-preview">
+  <iframe id="resume-frame"
+          src="{{ url_for('tracker.resume_view', filename=filename) }}"
+          style="width:100%; height:900px; border:none; display:block"
+          title="Resume preview"></iframe>
+</div>
+
+<div class="card" style="display:none" id="resume-editor">
+  <form method="POST" action="{{ url_for('tracker.resume_save_edit', filename=filename) }}">
+    {% if app_id %}<input type="hidden" name="app_id" value="{{ app_id }}">{% endif %}
+    <input type="hidden" name="back_url" value="{{ back_url }}">
+    <textarea name="resume_html" style="width:100%; min-height:600px; font-family:monospace; font-size:12px; white-space:pre-wrap"
+              id="resume-editor-textarea"></textarea>
+    <div style="display:flex; gap:10px; margin-top:12px">
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+      <button type="button" class="btn btn-secondary" onclick="toggleEditor()">Cancel</button>
+    </div>
+  </form>
+</div>
+
+<div style="margin-top:12px; font-size:12px; color:var(--text-muted)">
+  <p style="margin:0">Saved as <code>{{ filename }}</code>.</p>
+  <p style="margin:4px 0 0">To save as PDF: Open in Browser &rarr; Ctrl+P &rarr; Save as PDF</p>
+</div>
+
+<script>
+  var editorLoaded = false;
+  function toggleEditor() {
+    var preview = document.getElementById("resume-preview");
+    var editor  = document.getElementById("resume-editor");
+    var ta      = document.getElementById("resume-editor-textarea");
+    if (editor.style.display === "none") {
+      if (!editorLoaded) {
+        fetch("{{ url_for('tracker.resume_view', filename=filename) }}")
+          .then(function(r) { return r.text(); })
+          .then(function(html) {
+            ta.value = html;
+            editorLoaded = true;
+          });
+      }
+      preview.style.display = "none";
+      editor.style.display  = "block";
+    } else {
+      preview.style.display = "block";
+      editor.style.display  = "none";
+    }
+  }
+</script>
+{% endblock %}

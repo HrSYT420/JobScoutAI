@@ -1,0 +1,394 @@
+{
+  "Too complex for now": {
+    "weight_override": 1.0,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "0 bids left out of 6": {
+    "weight_override": 0.7,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "UX heavy": {
+    "weight_override": 0.0,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "outside current focus": {
+    "weight_override": 0.4,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "Client seems difficult": {
+    "weight_override": 0.4,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "multi-user workflow": {
+    "weight_override": 0.2,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "driver-facing UI risk": {
+    "weight_override": 0.2,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "low-tech end users": {
+    "weight_override": 0.2,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "UX-heavy build": {
+    "weight_override": 0.0,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "training burden": {
+    "weight_override": 0.2,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "support-heavy project": {
+    "weight_override": 0.2,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "requirements ambiguity": {
+    "weight_override": 0.2,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "template dependency": {
+    "weight_override": 0.2,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "operational change management": {
+    "weight_override": 0.2,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "pivot-table requirement": {
+    "weight_override": 0.2,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "outside preferred workflow": {
+    "weight_override": 0.2,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "low interest task": {
+    "weight_override": 0.2,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "not aligned with strengths": {
+    "weight_override": 0.2,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "healthcare data sensitivity": {
+    "weight_override": 0.2,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "confidentiality risk": {
+    "weight_override": 0.2,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "low budget": {
+    "weight_override": 0.2,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "charting-heavy deliverable": {
+    "weight_override": 0.2,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "Linked expiered": {
+    "weight_override": 0.1,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "out of free bids": {
+    "weight_override": 0.08,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "free plan limit": {
+    "weight_override": 0.08,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "platform upsell wall": {
+    "weight_override": 0.08,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "membership required to continue": {
+    "weight_override": 0.08,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "waiting for bid credits": {
+    "weight_override": 0.08,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "budget discipline": {
+    "weight_override": 0.08,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "good fit but blocked by platform": {
+    "weight_override": 0.08,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "not worth paid membership": {
+    "weight_override": 0.08,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "experience gap": {
+    "weight_override": 0.04,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "below stated requirements": {
+    "weight_override": 0.04,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "lacks required SQL depth": {
+    "weight_override": 0.04,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "lacks BI tool experience": {
+    "weight_override": 0.04,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "no DOMO background": {
+    "weight_override": 0.04,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "no startup experience": {
+    "weight_override": 0.04,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "credential mismatch risk": {
+    "weight_override": 0.04,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "underqualified on paper": {
+    "weight_override": 0.04,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "better as future target": {
+    "weight_override": 0.04,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "underqualified for now": {
+    "weight_override": 0.04,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "FP&A experience gap": {
+    "weight_override": 0.04,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "no Essbase experience": {
+    "weight_override": 0.04,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "no SmartView experience": {
+    "weight_override": 0.04,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "SQL gap": {
+    "weight_override": 0.04,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "BI dashboard gap": {
+    "weight_override": 0.04,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "no Power BI or Tableau depth": {
+    "weight_override": 0.04,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "retail finance experience gap": {
+    "weight_override": 0.04,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "executive reporting gap": {
+    "weight_override": 0.04,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "role is more senior than current fit": {
+    "weight_override": 0.04,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "preferred-freelancer-only": {
+    "weight_override": 0.03,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "not eligible to bid": {
+    "weight_override": 0.03,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "gated posting": {
+    "weight_override": 0.03,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "platform restriction": {
+    "weight_override": 0.03,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "form-navigation UI": {
+    "weight_override": 0.03,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  },
+  "user-facing workflow": {
+    "weight_override": 0.03,
+    "temporary": false,
+    "expires": null,
+    "permanent_avoid": false,
+    "days": 7
+  }
+}

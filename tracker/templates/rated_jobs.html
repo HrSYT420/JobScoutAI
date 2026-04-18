@@ -1,0 +1,675 @@
+{% extends "base.html" %}
+{% block title %}Rated Jobs — JobScoutAI{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ── Page layout ─────────────────────────────────── */
+  .rj-page { max-width: 1300px; margin: 0 auto; padding: 24px 20px 60px; }
+  .rj-header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 20px; }
+  .rj-header h1 { font-size: 20px; font-weight: 700; color: var(--text); margin: 0; }
+  .rj-file-date { font-size: 12px; color: var(--text-muted); }
+
+  /* ── Summary cards ───────────────────────────────── */
+  .rj-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px,1fr)); gap: 12px; margin-bottom: 20px; }
+  .rj-stat { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; }
+  .rj-stat .val { font-size: 24px; font-weight: 700; color: var(--accent); line-height: 1; margin-bottom: 3px; }
+  .rj-stat .lbl { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+
+  /* ── Filter toolbar ──────────────────────────────── */
+  .rj-toolbar { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 6px;
+                padding: 12px 16px; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .rj-toolbar label { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+  .rj-toolbar select, .rj-toolbar input[type=text], .rj-toolbar input[type=number] {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+    color: var(--text); font-size: 12px; padding: 4px 8px; }
+  .rj-toolbar select:focus, .rj-toolbar input:focus { outline: none; border-color: var(--accent); }
+  .rj-toolbar .sep { width: 1px; height: 20px; background: var(--border); }
+  .rj-count { font-size: 12px; color: var(--text-muted); margin-left: auto; white-space: nowrap; }
+  .rj-perpage { display: flex; gap: 4px; align-items: center; }
+  .rj-perpage button { background: var(--btn-sec); border: 1px solid var(--border); border-radius: 4px;
+                       color: var(--text-muted); font-size: 11px; padding: 3px 8px; cursor: pointer; transition: background .15s, color .15s; }
+  .rj-perpage button:hover { background: var(--btn-sec-hover); color: var(--text); }
+  .rj-perpage button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* ── Table ───────────────────────────────────────── */
+  .rj-table-wrap { overflow-x: auto; }
+  .rj-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .rj-table thead th { background: var(--bg-secondary); border-bottom: 2px solid var(--border);
+                       padding: 8px 10px; text-align: left; font-size: 11px; font-weight: 600;
+                       color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em;
+                       white-space: nowrap; cursor: pointer; user-select: none; }
+  .rj-table thead th:hover { color: var(--text); }
+  .rj-table thead th .sort-arrow { font-size: 10px; color: var(--accent); margin-left: 3px; }
+  .rj-table tbody tr.rj-job-row { border-bottom: 1px solid var(--border); cursor: pointer;
+                                   transition: background .1s; }
+  .rj-table tbody tr.rj-job-row:hover { background: var(--card-hover); }
+  .rj-table td { padding: 7px 10px; vertical-align: middle; }
+
+  /* ── Score bar ───────────────────────────────────── */
+  .score-bar-cell { width: 110px; min-width: 90px; }
+  .score-bar-wrap { position: relative; background: var(--border); border-radius: 4px; height: 20px; overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 4px; transition: width .3s; }
+  .score-bar-fill.sc-red    { background: #c0392b; }
+  .score-bar-fill.sc-yellow { background: #d68910; }
+  .score-bar-fill.sc-green  { background: #1e8449; }
+  .score-bar-fill.sc-bright { background: #27ae60; }
+  .score-bar-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+                   font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  body.light .score-bar-num { text-shadow: none; }
+
+  /* ── Title cell ──────────────────────────────────── */
+  .rj-title-cell { max-width: 380px; }
+  .rj-title-link { color: var(--text); text-decoration: none; font-weight: 500; line-height: 1.3;
+                   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rj-title-link:hover { color: var(--accent); text-decoration: underline; }
+
+  /* ── Verdict badge ───────────────────────────────── */
+  .badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px;
+           border-radius: 10px; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
+  .badge-apply     { background: #0d2e1a; color: #4ecb71; border: 1px solid #27ae60; }
+  .badge-quick_win { background: #1a1a0d; color: #d4ac0d; border: 1px solid #b7950b; }
+  .badge-skip      { background: #2a1212; color: #e74c3c; border: 1px solid #c0392b; }
+  .badge-unrated   { background: var(--bg-secondary); color: var(--text-muted); border: 1px solid var(--border); }
+  body.light .badge-apply     { background: #e9f7ef; color: #1e8449; }
+  body.light .badge-quick_win { background: #fef9e7; color: #9a7d0a; }
+  body.light .badge-skip      { background: #fff0f0; color: #c0392b; }
+
+  /* ── Feedback buttons ────────────────────────────── */
+  .rj-fb-wrap { display: flex; gap: 5px; align-items: center; }
+  .rj-fb-btn { background: none; border: 1px solid var(--border); border-radius: 4px;
+               font-size: 13px; padding: 2px 7px; cursor: pointer; line-height: 1.3;
+               transition: background .15s, border-color .15s; color: var(--text-muted); }
+  .rj-fb-btn:hover { background: var(--card-hover); border-color: var(--text-muted); }
+  .rj-fb-btn.active-up   { background: #0d2e1a; border-color: #27ae60; color: #4ecb71; }
+  .rj-fb-btn.active-down { background: #2a1212; border-color: #c0392b; color: #e74c3c; }
+  body.light .rj-fb-btn.active-up   { background: #e9f7ef; border-color: #27ae60; color: #1e8449; }
+  body.light .rj-fb-btn.active-down { background: #fff0f0; border-color: #c0392b; color: #c0392b; }
+
+  /* ── Expand detail row ───────────────────────────── */
+  .rj-detail-row { display: none; }
+  .rj-detail-row.open { display: table-row; }
+  .rj-detail-inner { background: #111; border-bottom: 1px solid var(--border);
+                     padding: 14px 16px; font-size: 12px; line-height: 1.7; }
+  body.light .rj-detail-inner { background: #f7f8fa; }
+  .rj-detail-inner .rj-dl { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; }
+  .rj-detail-inner .rj-dt { font-size: 11px; font-weight: 700; color: var(--text-muted);
+                             text-transform: uppercase; letter-spacing: .04em; padding-top: 1px; }
+  .rj-detail-inner .rj-dd { color: var(--text); }
+  .rj-detail-inner .rj-dd.red-flags { color: #e67e22; }
+  .rj-detail-inner .rj-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .rj-detail-inner .rj-tag { background: var(--bg-secondary); border: 1px solid var(--border);
+                              border-radius: 10px; padding: 1px 8px; font-size: 11px; color: var(--text-muted); }
+
+  /* ── Job type mini badge ─────────────────────────── */
+  .jt-badge { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 3px; margin-left: 4px; }
+  .jt-ft { background: #1a2a4a; color: #5dade2; }
+  .jt-pt { background: #2a1a0d; color: #e59866; }
+  .jt-fr { background: #0d2e1a; color: #4ecb71; }
+  body.light .jt-ft { background: #d6eaf8; color: #1a5276; }
+  body.light .jt-pt { background: #fef5e7; color: #9a6019; }
+  body.light .jt-fr { background: #e9f7ef; color: #1e8449; }
+
+  /* ── Pagination ──────────────────────────────────── */
+  .rj-pagination { display: flex; align-items: center; justify-content: center; gap: 6px;
+                   margin-top: 20px; flex-wrap: wrap; }
+  .rj-page-btn { background: var(--btn-sec); border: 1px solid var(--border); border-radius: 4px;
+                 color: var(--text-muted); font-size: 12px; padding: 4px 10px; cursor: pointer;
+                 transition: background .15s, color .15s; }
+  .rj-page-btn:hover { background: var(--btn-sec-hover); color: var(--text); }
+  .rj-page-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .rj-page-btn:disabled { opacity: .4; cursor: default; }
+  .rj-page-info { font-size: 12px; color: var(--text-muted); padding: 0 6px; }
+
+  /* ── Empty state ─────────────────────────────────── */
+  .rj-empty { text-align: center; padding: 60px 20px; color: var(--text-muted); font-size: 14px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="rj-page">
+
+  <div class="rj-header">
+    <h1>&#11088; Rated Jobs</h1>
+    {% if file_date %}
+      <span class="rj-file-date">Showing results from {{ file_date }}</span>
+    {% else %}
+      <span class="rj-file-date">No results file found</span>
+    {% endif %}
+  </div>
+
+  <!-- Date picker + review tracking -->
+  {% if available_dates %}
+  <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px">
+    <label style="font-size:12px; color:var(--text-muted); white-space:nowrap">Date:
+      <select id="rj-date-picker" onchange="window.location.href='/rated-jobs?date='+this.value"
+              style="background:var(--bg); border:1px solid var(--border); border-radius:4px;
+                     color:var(--text); font-size:12px; padding:4px 8px; margin-left:4px">
+        {% for d in available_dates | reverse %}
+          <option value="{{ d.date }}" {% if d.date == selected_date %}selected{% endif %}>
+            {{ d.date }} ({{ d.count }} jobs)
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+    <form method="POST" action="{{ url_for('tracker.mark_reviewed') }}" style="display:inline">
+      <button type="submit" class="btn btn-secondary" style="font-size:12px; padding:4px 12px">
+        &#10003; Mark All Reviewed
+      </button>
+    </form>
+    {% if new_since_review > 0 %}
+      <span style="font-size:12px; background:#1a2a4a; color:#5dade2; padding:3px 10px; border-radius:10px; font-weight:600">
+        New since last review: {{ new_since_review }} jobs
+      </span>
+    {% elif last_reviewed %}
+      <span style="font-size:12px; color:var(--text-muted)">Last reviewed: {{ last_reviewed }}</span>
+    {% endif %}
+    {% if available_dates | length > 1 %}
+      <span style="font-size:11px; color:var(--text-muted)">
+        {{ available_dates | length }} run{{ 's' if available_dates | length > 1 else '' }} available in dropdown
+      </span>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Summary cards -->
+  <div class="rj-stats">
+    <div class="rj-stat">
+      <div class="val">{{ total }}</div>
+      <div class="lbl">Total Rated</div>
+    </div>
+    <div class="rj-stat">
+      <div class="val">{{ matches }}</div>
+      <div class="lbl">Matches (5+)</div>
+    </div>
+    <div class="rj-stat">
+      <div class="val">{{ skipped }}</div>
+      <div class="lbl">Skipped</div>
+    </div>
+    <div class="rj-stat">
+      <div class="val">{{ parse_errors }}</div>
+      <div class="lbl">Parse Errors</div>
+    </div>
+  </div>
+
+  <!-- Filter toolbar -->
+  <div class="rj-toolbar">
+    <label>Sort:
+      <select id="rj-sort" onchange="applyFilters()">
+        <option value="score-desc">Score high→low</option>
+        <option value="score-asc">Score low→high</option>
+        <option value="budget-desc">Budget high→low</option>
+        <option value="budget-asc">Budget low→high</option>
+        <option value="title-asc">Title A–Z</option>
+      </select>
+    </label>
+
+    <div class="sep"></div>
+
+    <label>Source:
+      <select id="rj-source" onchange="applyFilters()">
+        <option value="">All</option>
+        {% for src in sources %}
+          <option value="{{ src | e }}">{{ src }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <div class="sep"></div>
+
+    <label>Verdict:
+      <select id="rj-verdict" onchange="applyFilters()">
+        <option value="">All</option>
+        <option value="apply">Apply</option>
+        <option value="quick_win">Quick Win</option>
+        <option value="skip">Skip</option>
+        <option value="unrated">Unrated</option>
+      </select>
+    </label>
+
+    <div class="sep"></div>
+
+    <label>Min score:
+      <input type="number" id="rj-min-score" min="0" max="10" value="" placeholder="0"
+             style="width:52px" oninput="applyFilters()">
+    </label>
+    <label>Max:
+      <input type="number" id="rj-max-score" min="0" max="10" value="" placeholder="10"
+             style="width:52px" oninput="applyFilters()">
+    </label>
+
+    <div class="sep"></div>
+
+    <input type="text" id="rj-search" placeholder="Search title..." style="width:160px"
+           oninput="applyFilters()">
+
+    <div class="sep"></div>
+
+    <div class="rj-perpage">
+      <span style="font-size:12px;color:var(--text-muted)">Show:</span>
+      <button class="active" onclick="setPerPage(20, this)">20</button>
+      <button onclick="setPerPage(50, this)">50</button>
+      <button onclick="setPerPage(100, this)">100</button>
+      <button onclick="setPerPage(0, this)">ALL</button>
+    </div>
+
+    <span class="rj-count" id="rj-count">{{ total }} jobs</span>
+  </div>
+
+  {% if jobs %}
+  <!-- Job table -->
+  <div class="rj-table-wrap">
+    <table class="rj-table" id="rj-table">
+      <thead>
+        <tr>
+          <th style="width:110px" onclick="setSortCol('score')" id="th-score">Score <span class="sort-arrow" id="sa-score">&#9660;</span></th>
+          <th onclick="setSortCol('title')" id="th-title">Title <span class="sort-arrow" id="sa-title"></span></th>
+          <th style="width:130px" onclick="setSortCol('source')" id="th-source">Source <span class="sort-arrow" id="sa-source"></span></th>
+          <th style="width:100px" onclick="setSortCol('budget')" id="th-budget">Budget <span class="sort-arrow" id="sa-budget"></span></th>
+          <th style="width:90px">Verdict</th>
+          <th style="width:70px">Feedback</th>
+          <th style="width:80px">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="rj-tbody">
+        {% for job in jobs %}
+        {% set score    = job.get('score') %}
+        {% set verdict  = job.get('verdict') or 'unrated' %}
+        {% set job_url  = job.get('link') or '' %}
+        {% set job_type = job.get('job_type') or 'freelance' %}
+        {% set fb       = feedback_map.get(job_url) %}
+
+        {# Score bar color class #}
+        {% if score is none %}
+          {% set sc_class = 'sc-yellow' %}
+          {% set sc_pct   = 0 %}
+        {% elif score <= 3 %}
+          {% set sc_class = 'sc-red' %}
+          {% set sc_pct   = score * 10 %}
+        {% elif score <= 5 %}
+          {% set sc_class = 'sc-yellow' %}
+          {% set sc_pct   = score * 10 %}
+        {% elif score <= 7 %}
+          {% set sc_class = 'sc-green' %}
+          {% set sc_pct   = score * 10 %}
+        {% else %}
+          {% set sc_class = 'sc-bright' %}
+          {% set sc_pct   = score * 10 %}
+        {% endif %}
+
+        {# Verdict badge class #}
+        {% if verdict == 'apply' %}
+          {% set badge_cls = 'badge-apply' %}
+          {% set badge_lbl = 'Apply' %}
+        {% elif verdict == 'quick_win' %}
+          {% set badge_cls = 'badge-quick_win' %}
+          {% set badge_lbl = 'Quick Win' %}
+        {% elif verdict == 'skip' %}
+          {% set badge_cls = 'badge-skip' %}
+          {% set badge_lbl = 'Skip' %}
+        {% else %}
+          {% set badge_cls = 'badge-unrated' %}
+          {% set badge_lbl = 'Unrated' %}
+        {% endif %}
+
+        {# Job type label #}
+        {% if job_type == 'fulltime' %}
+          {% set jt_cls = 'jt-ft' %}
+          {% set jt_lbl = 'FT' %}
+        {% elif job_type == 'parttime' %}
+          {% set jt_cls = 'jt-pt' %}
+          {% set jt_lbl = 'PT' %}
+        {% else %}
+          {% set jt_cls = 'jt-fr' %}
+          {% set jt_lbl = 'FR' %}
+        {% endif %}
+
+        <tr class="rj-job-row"
+            data-score="{{ score if score is not none else -1 }}"
+            data-budget="{{ job.get('budget') or 0 }}"
+            data-source="{{ (job.get('source') or '') | lower }}"
+            data-verdict="{{ verdict }}"
+            data-title="{{ (job.get('title') or '') | lower | e }}"
+            onclick="toggleDetail({{ loop.index0 }}, event)">
+          <td class="score-bar-cell">
+            <div class="score-bar-wrap">
+              <div class="score-bar-fill {{ sc_class }}" style="width:{{ sc_pct }}%"></div>
+              <span class="score-bar-num">{{ score if score is not none else '?' }}</span>
+            </div>
+          </td>
+          <td class="rj-title-cell">
+            {% if job_url %}
+              <a class="rj-title-link" href="{{ job_url }}" target="_blank" rel="noopener"
+                 onclick="event.stopPropagation()">{{ job.get('title') or 'Untitled' }}</a>
+            {% else %}
+              <span class="rj-title-link">{{ job.get('title') or 'Untitled' }}</span>
+            {% endif %}
+          </td>
+          <td style="font-size:12px;color:var(--text-muted);white-space:nowrap">
+            {{ job.get('source') or '—' }}
+          </td>
+          <td style="font-size:12px;color:var(--text-muted);white-space:nowrap">
+            {% if job.get('budget') %}
+              ${{ "{:,.0f}".format(job['budget']) }}
+              {% if job.get('is_hourly') %}<span style="font-size:10px">/hr</span>{% endif %}
+            {% elif job.get('budget_text') %}
+              <span title="{{ job['budget_text'] }}">{{ job['budget_text'][:18] }}{% if job['budget_text']|length > 18 %}…{% endif %}</span>
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge {{ badge_cls }}">{{ badge_lbl }}</span>
+          </td>
+          <td onclick="event.stopPropagation()">
+            <div class="rj-fb-wrap">
+              <button class="rj-fb-btn{% if fb == 'up' %} active-up{% endif %}"
+                      data-url="{{ job_url | e }}"
+                      data-title="{{ (job.get('title') or '') | e }}"
+                      data-score="{{ score or 0 }}"
+                      data-dir="up"
+                      onclick="sendFeedback(this)">&#128077;</button>
+              <button class="rj-fb-btn{% if fb == 'down' %} active-down{% endif %}"
+                      data-url="{{ job_url | e }}"
+                      data-title="{{ (job.get('title') or '') | e }}"
+                      data-score="{{ score or 0 }}"
+                      data-dir="down"
+                      onclick="sendFeedback(this)">&#128078;</button>
+            </div>
+          </td>
+          <td onclick="event.stopPropagation()">
+            {% if verdict == 'skip' or verdict == 'unrated' %}
+            <form method="POST" action="{{ url_for('tracker.move_to_tracker') }}" style="display:inline">
+              <input type="hidden" name="job_url" value="{{ job_url | e }}">
+              <input type="hidden" name="date" value="{{ selected_date }}">
+              <button type="submit" class="btn btn-sm" style="font-size:11px; padding:3px 8px; background:#0d2e1a; color:#4ecb71; border:1px solid #27ae60; border-radius:4px; cursor:pointer; white-space:nowrap">&#9654; Apply</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+
+        <!-- Expandable detail row -->
+        <tr class="rj-detail-row" id="detail-{{ loop.index0 }}">
+          <td colspan="7" style="padding:0">
+            <div class="rj-detail-inner">
+              <div class="rj-dl">
+                {% if job.get('task_summary') %}
+                  <span class="rj-dt">Summary</span>
+                  <span class="rj-dd">{{ job['task_summary'] }}</span>
+                {% endif %}
+
+                {% if job.get('reason') %}
+                  <span class="rj-dt">AI Reason</span>
+                  <span class="rj-dd">{{ job['reason'] }}</span>
+                {% endif %}
+
+                {% if job.get('red_flags') %}
+                  <span class="rj-dt">Red Flags</span>
+                  <span class="rj-dd red-flags">&#9888; {{ job['red_flags'] }}</span>
+                {% endif %}
+
+                {% if job.get('skills_needed') %}
+                  <span class="rj-dt">Skills</span>
+                  <span class="rj-dd">
+                    <div class="rj-tags">
+                      {% for skill in job['skills_needed'].split(',') %}
+                        <span class="rj-tag">{{ skill.strip() }}</span>
+                      {% endfor %}
+                    </div>
+                  </span>
+                {% endif %}
+
+                {% if job.get('matched_terms') %}
+                  <span class="rj-dt">Matched</span>
+                  <span class="rj-dd">
+                    <div class="rj-tags">
+                      {% for term in job['matched_terms'] %}
+                        <span class="rj-tag" style="border-color:var(--accent);color:var(--accent)">{{ term }}</span>
+                      {% endfor %}
+                    </div>
+                  </span>
+                {% endif %}
+
+                <span class="rj-dt">Job Type</span>
+                <span class="rj-dd">
+                  <span class="jt-badge {{ jt_cls }}">{{ jt_lbl }}</span>
+                  {{ job_type }}
+                  {% if job.get('tier') %}
+                    &mdash; {{ job['tier'] }}
+                  {% endif %}
+                </span>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div class="rj-pagination" id="rj-pagination"></div>
+
+  {% else %}
+  <div class="rj-empty">
+    <p>No rated jobs found.</p>
+    <p style="font-size:12px">Run the scraper from the <a href="{{ url_for('control.control_page') }}">Control Panel</a> to generate results.</p>
+  </div>
+  {% endif %}
+
+</div><!-- .rj-page -->
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  // ── State ────────────────────────────────────────────────────
+  let perPage     = 20;
+  let currentPage = 1;
+  let sortCol     = "score";
+  let sortDir     = "desc";   // "asc" or "desc"
+
+  // All visible (filtered) row-pairs [jobRow, detailRow]
+  let visiblePairs = [];
+
+  // Cache all job-row / detail-row pairs from the DOM
+  const tbody = document.getElementById("rj-tbody");
+  const allPairs = tbody
+    ? Array.from(tbody.querySelectorAll("tr.rj-job-row")).map((tr) => {
+        return { job: tr, detail: tr.nextElementSibling };
+      })
+    : [];
+
+  // ── Filter & sort ────────────────────────────────────────────
+  function applyFilters() {
+    const sort    = document.getElementById("rj-sort").value;
+    const source  = (document.getElementById("rj-source").value  || "").toLowerCase();
+    const verdict = (document.getElementById("rj-verdict").value || "").toLowerCase();
+    const minSc   = parseFloat(document.getElementById("rj-min-score").value);
+    const maxSc   = parseFloat(document.getElementById("rj-max-score").value);
+    const search  = (document.getElementById("rj-search").value  || "").toLowerCase();
+
+    // Map select value to sortCol/sortDir
+    const sortMap = {
+      "score-desc":  ["score",  "desc"],
+      "score-asc":   ["score",  "asc"],
+      "budget-desc": ["budget", "desc"],
+      "budget-asc":  ["budget", "asc"],
+      "title-asc":   ["title",  "asc"],
+    };
+    [sortCol, sortDir] = sortMap[sort] || ["score", "desc"];
+    updateSortArrows();
+
+    // Filter
+    let filtered = allPairs.filter(({ job }) => {
+      const sc  = parseFloat(job.dataset.score);
+      const src = job.dataset.source || "";
+      const vrd = job.dataset.verdict || "";
+      const ttl = job.dataset.title  || "";
+      if (source  && !src.includes(source))   return false;
+      if (verdict && vrd !== verdict)          return false;
+      if (!isNaN(minSc) && sc < minSc)         return false;
+      if (!isNaN(maxSc) && sc > maxSc)         return false;
+      if (search  && !ttl.includes(search))    return false;
+      return true;
+    });
+
+    // Sort
+    filtered.sort((a, b) => {
+      let va, vb;
+      if (sortCol === "score")  { va = parseFloat(a.job.dataset.score);  vb = parseFloat(b.job.dataset.score); }
+      if (sortCol === "budget") { va = parseFloat(a.job.dataset.budget); vb = parseFloat(b.job.dataset.budget); }
+      if (sortCol === "title")  { va = a.job.dataset.title; vb = b.job.dataset.title; }
+      if (typeof va === "string") return sortDir === "asc" ? va.localeCompare(vb) : vb.localeCompare(va);
+      return sortDir === "asc" ? va - vb : vb - va;
+    });
+
+    visiblePairs = filtered;
+    currentPage  = 1;
+    render();
+  }
+
+  function updateSortArrows() {
+    ["score", "budget", "title", "source"].forEach((col) => {
+      const el = document.getElementById("sa-" + col);
+      if (!el) return;
+      if (col === sortCol) {
+        el.innerHTML = sortDir === "asc" ? "&#9650;" : "&#9660;";
+      } else {
+        el.innerHTML = "";
+      }
+    });
+  }
+
+  // ── Header click sort ────────────────────────────────────────
+  window.setSortCol = function (col) {
+    const sel = document.getElementById("rj-sort");
+    if (sortCol === col) {
+      sortDir = sortDir === "desc" ? "asc" : "desc";
+    } else {
+      sortCol = col;
+      sortDir = "desc";
+    }
+    // Sync the select dropdown
+    const dirStr = sortDir === "desc" ? "desc" : "asc";
+    const optVal = col + "-" + dirStr;
+    if ([...sel.options].some(o => o.value === optVal)) {
+      sel.value = optVal;
+    }
+    applyFilters();
+  };
+
+  // ── Per-page controls ────────────────────────────────────────
+  window.setPerPage = function (n, btn) {
+    document.querySelectorAll(".rj-perpage button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    perPage     = n;   // 0 = ALL
+    currentPage = 1;
+    render();
+  };
+
+  // ── Render (hide/show rows + pagination) ─────────────────────
+  function render() {
+    // Hide everything first
+    allPairs.forEach(({ job, detail }) => {
+      job.style.display    = "none";
+      detail.style.display = "none";
+      detail.classList.remove("open");
+    });
+
+    const total  = visiblePairs.length;
+    const pp     = perPage === 0 ? total : perPage;
+    const pages  = pp > 0 ? Math.ceil(total / pp) : 1;
+    currentPage  = Math.max(1, Math.min(currentPage, pages));
+    const start  = (currentPage - 1) * pp;
+    const end    = perPage === 0 ? total : start + pp;
+
+    visiblePairs.slice(start, end).forEach(({ job, detail }) => {
+      job.style.display = "";
+      // detail stays hidden unless already open
+    });
+
+    document.getElementById("rj-count").textContent =
+      total === {{ total }} ? total + " jobs" : total + " of {{ total }} jobs";
+
+    renderPagination(pages, total);
+  }
+
+  function renderPagination(pages, total) {
+    const pag = document.getElementById("rj-pagination");
+    if (!pag) return;
+    if (pages <= 1) { pag.innerHTML = ""; return; }
+
+    const pp      = perPage === 0 ? total : perPage;
+    const startNo = (currentPage - 1) * pp + 1;
+    const endNo   = Math.min(currentPage * pp, total);
+
+    let html = `<button class="rj-page-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?"disabled":""}>&#8249;</button>`;
+    const maxBtns = 7;
+    let lo = Math.max(1, currentPage - 3);
+    let hi = Math.min(pages, lo + maxBtns - 1);
+    lo     = Math.max(1, hi - maxBtns + 1);
+    if (lo > 1) html += `<button class="rj-page-btn" onclick="goPage(1)">1</button>${lo>2?'<span class="rj-page-info">…</span>':""}`;
+    for (let i = lo; i <= hi; i++) {
+      html += `<button class="rj-page-btn${i===currentPage?" active":""}" onclick="goPage(${i})">${i}</button>`;
+    }
+    if (hi < pages) html += `${hi<pages-1?'<span class="rj-page-info">…</span>':""}<button class="rj-page-btn" onclick="goPage(${pages})">${pages}</button>`;
+    html += `<button class="rj-page-btn" onclick="goPage(${currentPage+1})" ${currentPage===pages?"disabled":""}>&#8250;</button>`;
+    html += `<span class="rj-page-info">${startNo}–${endNo} of ${total}</span>`;
+    pag.innerHTML = html;
+  }
+
+  window.goPage = function (p) {
+    currentPage = p;
+    render();
+    document.querySelector(".rj-table-wrap")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  // ── Row expand/collapse ──────────────────────────────────────
+  window.toggleDetail = function (idx, event) {
+    if (event && event.target.closest("a, button")) return;
+    const detail = document.getElementById("detail-" + idx);
+    if (!detail) return;
+    const isOpen = detail.classList.contains("open");
+    // Close all open detail rows first
+    document.querySelectorAll(".rj-detail-row.open").forEach(r => {
+      r.classList.remove("open");
+      r.style.display = "none";
+    });
+    if (!isOpen) {
+      detail.classList.add("open");
+      detail.style.display = "table-row";
+    }
+  };
+
+  // ── Feedback AJAX ────────────────────────────────────────────
+  window.sendFeedback = function (btn) {
+    const jobUrl   = btn.dataset.url;
+    const jobTitle = btn.dataset.title;
+    const aiScore  = parseInt(btn.dataset.score, 10);
+    const dir      = btn.dataset.dir;   // "up" or "down"
+
+    fetch("/api/job-feedback", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ job_url: jobUrl, job_title: jobTitle, ai_score: aiScore, feedback: dir }),
+    })
+    .then(r => r.json())
+    .then(data => {
+      // Find both buttons for this URL
+      const wrap = btn.closest(".rj-fb-wrap");
+      const upBtn   = wrap.querySelector("[data-dir='up']");
+      const downBtn = wrap.querySelector("[data-dir='down']");
+      upBtn.classList.remove("active-up");
+      downBtn.classList.remove("active-down");
+      if (data.feedback === "up")   upBtn.classList.add("active-up");
+      if (data.feedback === "down") downBtn.classList.add("active-down");
+    })
+    .catch(() => {});  // silent failure — feedback is non-critical
+  };
+
+  // ── Init ─────────────────────────────────────────────────────
+  visiblePairs = [...allPairs];
+  render();
+})();
+</script>
+{% endblock %}

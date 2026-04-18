@@ -1,0 +1,62 @@
+{
+  "name": "Python & Automation",
+  "icon": "💻",
+  "enabled": true,
+  "keywords": [
+    "Python automation",
+    "web scraping",
+    "data pipeline",
+    "Flask developer",
+    "Python script",
+    "automation developer"
+  ],
+  "filter_terms": [
+    "Python",
+    "Flask",
+    "API",
+    "scraping",
+    "automation",
+    "SQLite",
+    "data processing",
+    "BeautifulSoup",
+    "requests",
+    "script",
+    "pipeline",
+    "ETL",
+    "parsing",
+    "CSV",
+    "JSON",
+    "dashboard",
+    "UI",
+    "web app",
+    "frontend",
+    "HTML",
+    "CSS"
+  ],
+  "primary_skills": [
+    "Python automation",
+    "Flask",
+    "web scraping",
+    "BeautifulSoup",
+    "data processing",
+    "Flask web UI development"
+  ],
+  "secondary_skills": [
+    "SQLite",
+    "REST APIs",
+    "AI integration",
+    "data pipelines",
+    "Excel automation",
+    "HTML/CSS",
+    "Chart.js dashboards",
+    "responsive design",
+    "UX/Design"
+  ],
+  "avoid": [],
+  "proof_points": [],
+  "min_budget": 300,
+  "max_budget": 2000,
+  "hours_per_week": 14,
+  "min_annual_salary": 65000,
+  "open_to_fulltime": true
+}

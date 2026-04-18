@@ -1,0 +1,787 @@
+{% extends "base.html" %}
+{% block title %}Control Panel — JobScoutAI{% endblock %}
+
+{% block extra_css %}
+    :root {
+      --terminal-bg:#0d0f14; --terminal-text:#4ec94e;
+      --terminal-error:#e55353; --terminal-warn:#f0c040;
+    }
+
+    .ctrl-grid { display:grid; grid-template-columns:1fr; gap:20px; max-width:820px; }
+    .card-header { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+    .card-header h2 { margin:0; font-size:16px; }
+    .card-desc { color:var(--text-muted); font-size:13px; margin:0 0 16px; }
+    .btn-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .btn-blue   { background:var(--accent); color:#fff; }
+    .btn-blue:hover:not(:disabled)   { background:var(--accent-hover); }
+    .btn-orange { background:#e07a00; color:#fff; }
+    .btn-orange:hover:not(:disabled) { background:#c96e00; }
+    .btn-teal   { background:#0c8c6e; color:#fff; }
+    .btn-teal:hover:not(:disabled)   { background:#0a7a60; }
+    .btn-sm { padding:5px 12px; font-size:12px; }
+    .reprocess-row { display:flex; align-items:center; gap:6px; }
+    .reprocess-row input[type=number] {
+      width:52px; padding:5px 8px; border:1px solid var(--border); border-radius:4px;
+      background:var(--bg); color:var(--text); font-size:13px; text-align:center; }
+    /* Status dot */
+    .status-dot { font-size:14px; line-height:1; }
+    .status-idle    { color:var(--text-muted); }
+    .status-running { color:var(--accent); animation:pulse 1s infinite; }
+    .status-done    { color:var(--success); }
+    .status-error   { color:var(--danger); }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+    /* Terminal log */
+    .terminal-log { display:none; background:var(--terminal-bg); color:var(--terminal-text);
+                    font-family:"Courier New","Consolas",monospace; font-size:12px;
+                    padding:12px 14px; border-radius:6px; max-height:400px; overflow-y:auto;
+                    white-space:pre-wrap; word-break:break-all; margin-top:14px;
+                    border:1px solid #1e2530; }
+    .terminal-log.active { display:block; }
+    .log-error   { color:var(--terminal-error); }
+    .log-warn    { color:var(--terminal-warn); }
+    .log-info    { color:#4ab8f5; }
+    .log-phase   { color:#4f8ef7; font-weight:bold; }
+    .log-success { color:#4ec94e; }
+    .log-normal  { color:#aaa; }
+    /* Phase progress bar */
+    .phase-bar { display:none; margin-top:12px; padding:8px 12px;
+                 background:#0d0f14; border:1px solid #1e2530; border-radius:6px; }
+    .phase-bar.active { display:block; }
+    .phase-bar-label { font-size:12px; color:#4f8ef7; font-weight:bold;
+                       font-family:"Courier New","Consolas",monospace; margin-bottom:5px; }
+    .phase-bar-track { height:6px; background:#1e2530; border-radius:3px; overflow:hidden; }
+    .phase-bar-fill  { height:100%; background:#4f8ef7; border-radius:3px;
+                       transition:width .4s ease; width:0%; }
+    /* Heartbeat status */
+    .heartbeat-row { display:none; font-size:11px; color:var(--text-muted);
+                     font-family:"Courier New","Consolas",monospace;
+                     margin-top:6px; padding-left:2px; }
+    .heartbeat-row.active { display:block; }
+    .heartbeat-stale { color:#f0c040; }
+    /* Job list */
+    .job-list { display:none; margin-top:14px; }
+    .job-list.active { display:block; }
+    .job-list table { width:100%; border-collapse:collapse; font-size:13px; }
+    .job-list th { text-align:left; padding:6px 10px; color:var(--text-muted);
+                   border-bottom:1px solid var(--border); font-weight:600; }
+    .job-list td { padding:8px 10px; border-bottom:1px solid var(--border); vertical-align:middle; }
+    .job-list tr:last-child td { border-bottom:none; }
+    .job-list tr:hover td { background:var(--bg-secondary); }
+    .score-hi  { color:#27ae60; font-weight:bold; }
+    .score-mid { color:#f0c040; font-weight:bold; }
+    .score-lo  { color:var(--text-muted); }
+    .job-empty { color:var(--text-muted); font-style:italic; margin:10px 0; font-size:13px; }
+    .nav-pill { padding:6px 14px; border:1px solid var(--border); border-radius:20px;
+                background:var(--card); color:var(--text-muted); font-size:13px;
+                text-decoration:none; white-space:nowrap; transition:color .2s; }
+    .nav-pill:hover { color:var(--text); }
+
+    /* Run History table */
+    .run-history-wrap { overflow-x:auto; margin-top:10px; }
+    .run-history-wrap table { width:100%; border-collapse:collapse; font-size:12px; }
+    .run-history-wrap th { text-align:left; padding:6px 10px; color:var(--text-muted);
+                           border-bottom:1px solid var(--border); font-weight:600;
+                           white-space:nowrap; }
+    .run-history-wrap td { padding:6px 10px; border-bottom:1px solid var(--border);
+                           white-space:nowrap; }
+    .run-history-wrap tr:last-child td { border-bottom:none; }
+    .run-history-wrap tr:hover td { background:var(--bg-secondary); }
+    .rh-matches { color:#27ae60; font-weight:bold; }
+    .rh-errors  { color:var(--danger); }
+    .rh-empty   { color:var(--text-muted); font-style:italic; padding:14px 10px; }
+
+    /* ── Mobile ── */
+    @media (max-width: 600px) {
+      .ctrl-grid { gap: 14px; }
+      .btn-row { flex-direction: column; align-items: stretch; }
+      .btn-row .btn, .btn-row button { width: 100%; }
+      .reprocess-row { justify-content: space-between; }
+      #profile-checkboxes { gap: 6px; }
+      .terminal-log { font-size: 11px; max-height: 280px; }
+      .run-history-wrap { font-size: 11px; }
+    }
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>&#9654; Control Panel</h1>
+    <p class="subtitle">Run pipeline tools from the browser.</p>
+  </div>
+</div>
+
+<div class="ctrl-grid">
+
+  <!-- ══ Scheduler status banner ══ -->
+  <div class="card" style="padding:14px 20px">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px">
+      <div>
+        <span id="sched-dot" style="font-size:13px; color:var(--text-muted)">&#9679;</span>
+        <strong id="sched-label" style="font-size:14px; margin-left:6px">Auto-scheduler</strong>
+        <span id="sched-next" style="font-size:12px; color:var(--text-muted); margin-left:12px"></span>
+      </div>
+      <a href="{{ url_for('settings.settings_page') }}?tab=scheduler" class="nav-pill" style="font-size:12px">&#9881; Configure</a>
+    </div>
+    <div id="sched-last" style="font-size:12px; color:var(--text-muted); margin-top:6px"></div>
+  </div>
+
+  <!-- ══ Card 1: Run Scraper ══ -->
+  <div class="card">
+    <div class="card-header">
+      <span id="status-scraper" class="status-dot status-idle" title="Idle">&#9679;</span>
+      <h2>Run Scraper</h2>
+    </div>
+    <p class="card-desc">Scrape all enabled platforms, filter, AI-rate, save results, and send email notification.</p>
+    {% if profiles %}
+    <div style="margin-bottom:12px">
+      <p style="font-size:12px; color:var(--text-muted); margin:0 0 6px; font-weight:600; text-transform:uppercase; letter-spacing:.04em">Profiles</p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center" id="profile-checkboxes">
+        <label style="display:flex; align-items:center; gap:5px; font-size:13px; cursor:pointer; font-weight:normal">
+          <input type="checkbox" id="profile-all" value="all" style="width:auto; margin:0" onchange="toggleAllProfiles(this.checked)"> All
+        </label>
+        {% for p in profiles %}
+        <label style="display:flex; align-items:center; gap:5px; font-size:13px; cursor:pointer; font-weight:normal"
+               title="{{ p.name }}">
+          <input type="checkbox" class="profile-cb" value="{{ p._key }}"
+                 {% if p.get("enabled", true) %}checked{% endif %}
+                 style="width:auto; margin:0">
+          {{ p.get("icon", "") }} {{ p.name }}
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    <div class="btn-row">
+      <button id="btn-scraper" class="btn btn-blue action-btn" onclick="runScraper(0)">&#9654; Run Scraper</button>
+      <button id="btn-stop-scraper" onclick="stopScraper()"
+              style="display:none; min-height:44px; padding:8px 20px; background:#e74c3c; color:#fff; border:none; border-radius:6px; font-size:14px; cursor:pointer; font-family:inherit;">
+        &#9632; Stop Scraper
+      </button>
+      <div class="reprocess-row">
+        <button id="btn-reprocess" class="btn btn-blue btn-sm action-btn"
+                onclick="runScraper(document.getElementById('reprocess-days').value)">&#9654; Reprocess</button>
+        <input type="number" id="reprocess-days" value="3" min="1" max="30" title="Days to look back">
+        <span style="color:var(--text-muted);font-size:12px">days</span>
+      </div>
+    </div>
+    <div id="phase-bar-scraper" class="phase-bar">
+      <div class="phase-bar-label" id="phase-label-scraper">Phase 0/4</div>
+      <div class="phase-bar-track"><div class="phase-bar-fill" id="phase-fill-scraper"></div></div>
+    </div>
+    <div id="heartbeat-scraper" class="heartbeat-row"></div>
+    <div id="log-scraper" class="terminal-log" aria-live="polite"></div>
+  </div>
+
+  <!-- ══ Card 2: Clear Cache ══ -->
+  <div class="card">
+    <div class="card-header">
+      <span id="status-cache" class="status-dot status-idle" title="Idle">&#9679;</span>
+      <h2>Clear Cache</h2>
+    </div>
+    <p class="card-desc">Reset seen_jobs.json and delete all dated jobs result files. seen_urls.json and tracker.db are <strong>not</strong> affected.</p>
+    <div class="btn-row">
+      <button id="btn-cache" class="btn btn-orange action-btn" onclick="clearCache()">&#128465; Clear Cache</button>
+    </div>
+    <div id="log-cache" class="terminal-log" aria-live="polite"></div>
+  </div>
+
+  <!-- ══ Card 3: Draft Proposal ══ -->
+  <div class="card">
+    <div class="card-header">
+      <span id="status-proposer" class="status-dot status-idle" title="Idle">&#9679;</span>
+      <h2>Draft Proposal</h2>
+    </div>
+    <p class="card-desc">Pick a job from the latest scrape results and generate a proposal draft using Claude.</p>
+    <div class="btn-row">
+      <button id="btn-load-jobs" class="btn btn-teal action-btn" onclick="loadJobs()">&#128196; Load Available Jobs</button>
+    </div>
+    <div id="job-list" class="job-list">
+      <div id="job-list-inner"></div>
+    </div>
+    <div id="log-proposer" class="terminal-log" aria-live="polite"></div>
+  </div>
+
+  <!-- ══ Card 4: Run History ══ -->
+  <div class="card" id="run-history-card">
+    <div class="card-header">
+      <h2>Run History</h2>
+    </div>
+    <p class="card-desc">Last 20 scraper runs from <code>data/scraper_log.json</code>.</p>
+    <div class="run-history-wrap" id="run-history-body">
+      <p class="rh-empty">Loading&hellip;</p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  /* ── Global task state ─────────────────────────────────────── */
+  let _taskRunning = false;
+  let _activeSource = null;
+
+  function setTaskRunning(running) {
+    _taskRunning = running;
+    document.querySelectorAll(".action-btn").forEach(function (btn) {
+      btn.disabled = running;
+    });
+    _updateStopBtn(running, false);
+  }
+
+  function _updateStopBtn(running, stopping) {
+    const btn = document.getElementById("btn-stop-scraper");
+    if (!btn) return;
+    if (running) {
+      btn.style.display = "inline-block";
+      btn.textContent = stopping ? "\u25a0 Stopping\u2026" : "\u25a0 Stop Scraper";
+      btn.disabled = stopping;
+    } else {
+      btn.style.display = "none";
+      btn.textContent = "\u25a0 Stop Scraper";
+      btn.disabled = false;
+    }
+  }
+
+  function stopScraper() {
+    fetch("/api/scraper/stop", { method: "POST" })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.ok) {
+          _updateStopBtn(true, true);
+          appendLog("scraper", "\u26a0 Stop requested \u2014 finishing current operation\u2026", "log-warn");
+        } else {
+          appendLog("scraper", "Stop failed: " + (data.error || "unknown error"), "log-warn");
+        }
+      })
+      .catch(function (err) {
+        appendLog("scraper", "Stop request error: " + err, "log-warn");
+      });
+  }
+
+  function setStatus(cardId, status) {
+    const el = document.getElementById("status-" + cardId);
+    if (!el) return;
+    el.className = "status-dot status-" + status;
+    const icons = { idle:"\u25CF", running:"\u25CF", done:"\u2713", error:"\u2717" };
+    const titles = { idle:"Idle", running:"Running\u2026", done:"Done", error:"Error" };
+    el.textContent = icons[status] || "\u25CF";
+    el.title = titles[status] || "";
+  }
+
+  /* ── Log helpers ───────────────────────────────────────────── */
+  function clearLog(cardId) {
+    const el = document.getElementById("log-" + cardId);
+    if (!el) return;
+    el.innerHTML = "";
+    el.classList.remove("active");
+  }
+
+  function appendLog(cardId, text, cls) {
+    const el = document.getElementById("log-" + cardId);
+    if (!el) return;
+    el.classList.add("active");
+    const line = document.createElement("div");
+    line.className = cls !== undefined ? cls : classifyLine(text);
+    line.textContent = text;
+    el.appendChild(line);
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function classifyLine(text) {
+    const t = text.toLowerCase();
+    if (/^\[EXIT [1-9]/.test(text) || t.includes("traceback") || (t.includes("error") && !t.includes("stderr"))) return "log-error";
+    if (t.includes("warning") || t.includes("warn") || t.includes("blocked")) return "log-warn";
+    if (/^\[EXIT 0]/.test(text) || text.startsWith("\u2713")) return "log-info";
+    if (t.includes("== phase") || t.includes("complete ==")) return "log-phase";
+    if (t.includes("found") || t.includes("saved") || t.includes("sent")) return "log-success";
+    return "log-normal";
+  }
+
+  /* ── Phase progress bar ────────────────────────────────────── */
+  const _PHASE_NAMES = {
+    1: "Scraping job boards",
+    2: "Dedup & keyword filter",
+    3: "AI rating",
+    4: "Saving & notification",
+  };
+
+  function updatePhaseBar(cardId, text) {
+    const bar   = document.getElementById("phase-bar-" + cardId);
+    const label = document.getElementById("phase-label-" + cardId);
+    const fill  = document.getElementById("phase-fill-" + cardId);
+    if (!bar || !label || !fill) return;
+
+    // Match "== PHASE N/4:" or "== PHASE N/4 COMPLETE"
+    const m = text.match(/==\s*PHASE\s+(\d+)\/(\d+)/i);
+    if (!m) return;
+
+    const cur   = parseInt(m[1], 10);
+    const total = parseInt(m[2], 10);
+    const name  = _PHASE_NAMES[cur] || ("Phase " + cur);
+    const isComplete = /complete/i.test(text);
+
+    bar.classList.add("active");
+    label.textContent = isComplete
+      ? "\u2713 Phase " + cur + "/" + total + ": " + name
+      : "== Phase " + cur + "/" + total + ": " + name + " ==";
+
+    // Fill: complete phases = 100% of their segment; current in-progress = partial
+    const segWidth = 100 / total;
+    const pct = isComplete
+      ? cur * segWidth
+      : (cur - 1) * segWidth + segWidth * 0.3;
+    fill.style.width = pct + "%";
+  }
+
+  /* ── Heartbeat indicator ───────────────────────────────────── */
+  let _lastMsgTime   = null;
+  let _heartbeatTimer = null;
+
+  function startHeartbeat(cardId) {
+    _lastMsgTime = Date.now();
+    const hb = document.getElementById("heartbeat-" + cardId);
+    if (!hb) return;
+    hb.classList.add("active");
+    hb.textContent = "Last update: just now";
+
+    _heartbeatTimer = setInterval(function () {
+      if (!_lastMsgTime) return;
+      const secs = Math.round((Date.now() - _lastMsgTime) / 1000);
+      if (secs >= 30) {
+        hb.className = "heartbeat-row active heartbeat-stale";
+        hb.textContent = "Still working\u2026 last update " + secs + "s ago";
+      } else {
+        hb.className = "heartbeat-row active";
+        hb.textContent = secs <= 1 ? "Last update: just now" : "Last update: " + secs + "s ago";
+      }
+    }, 1000);
+  }
+
+  function stopHeartbeat(cardId) {
+    if (_heartbeatTimer) { clearInterval(_heartbeatTimer); _heartbeatTimer = null; }
+    const hb = document.getElementById("heartbeat-" + cardId);
+    if (hb) { hb.classList.remove("active"); }
+    _lastMsgTime = null;
+  }
+
+  function resetPhaseBar(cardId) {
+    const bar  = document.getElementById("phase-bar-" + cardId);
+    const fill = document.getElementById("phase-fill-" + cardId);
+    if (bar)  { bar.classList.remove("active"); }
+    if (fill) { fill.style.width = "0%"; }
+  }
+
+  /* ── Generic SSE stream helper ─────────────────────────────── */
+  function startStream(cardId, url, onDone, extraListeners) {
+    clearLog(cardId);
+    resetPhaseBar(cardId);
+    setStatus(cardId, "running");
+    setTaskRunning(true);
+    if (_activeSource) { _activeSource.close(); }
+    const source = new EventSource(url);
+    _activeSource = source;
+
+    const hasPhaseBar     = !!document.getElementById("phase-bar-" + cardId);
+    const hasHeartbeat    = !!document.getElementById("heartbeat-" + cardId);
+    if (hasHeartbeat) { startHeartbeat(cardId); }
+
+    source.onmessage = function (e) {
+      const text = e.data;
+      if (_lastMsgTime !== null) { _lastMsgTime = Date.now(); }
+      if (hasPhaseBar) { updatePhaseBar(cardId, text); }
+      appendLog(cardId, text);
+    };
+
+    if (extraListeners) {
+      Object.keys(extraListeners).forEach(function (evt) {
+        source.addEventListener(evt, extraListeners[evt]);
+      });
+    }
+
+    source.addEventListener("done", function () {
+      source.close();
+      _activeSource = null;
+      if (hasHeartbeat) { stopHeartbeat(cardId); }
+      setTaskRunning(false);
+      if (onDone) onDone();
+    });
+
+    source.onerror = function () {
+      source.close();
+      _activeSource = null;
+      if (hasHeartbeat) { stopHeartbeat(cardId); }
+      appendLog(cardId, "[connection lost]", "log-error");
+      setStatus(cardId, "error");
+      setTaskRunning(false);
+    };
+  }
+
+  /* ── Profile selector helpers ─────────────────────────────── */
+  function toggleAllProfiles(checked) {
+    document.querySelectorAll(".profile-cb").forEach(function(cb) {
+      cb.checked = checked;
+      cb.disabled = checked;
+    });
+  }
+
+  // When individual checkboxes change, sync the "All" checkbox
+  document.querySelectorAll(".profile-cb").forEach(function(cb) {
+    cb.addEventListener("change", function() {
+      var allCbs = document.querySelectorAll(".profile-cb");
+      var allChecked = Array.from(allCbs).every(function(c) { return c.checked; });
+      var allBox = document.getElementById("profile-all");
+      if (allBox) allBox.checked = allChecked;
+    });
+  });
+
+  function _getSelectedProfiles() {
+    var allEl = document.getElementById("profile-all");
+    if (allEl && allEl.checked) {
+      /* "All" is checked — return all profile keys (deduplicated) */
+      var keys = new Set();
+      document.querySelectorAll(".profile-cb").forEach(function(cb) { keys.add(cb.value); });
+      return Array.from(keys);
+    }
+    var cbs = Array.from(document.querySelectorAll(".profile-cb:checked"));
+    /* Deduplicate to prevent running a profile twice */
+    var seen = new Set();
+    return cbs.map(function(cb) { return cb.value; }).filter(function(v) {
+      if (seen.has(v)) return false;
+      seen.add(v);
+      return true;
+    });
+  }
+
+  /* ── Line-by-line render queue ────────────────────────────── */
+  /* Prevents burst rendering — drains one pending line per animation frame  */
+  /* so the browser can paint each line before processing the next one.      */
+  var _renderQueue = [];
+  var _renderRafId = null;
+
+  function _drainRenderQueue() {
+    _renderRafId = null;
+    if (!_renderQueue.length) return;
+    var item = _renderQueue.shift();
+    appendLog(item.cardId, item.text, item.cls);
+    if (_renderQueue.length) {
+      _renderRafId = requestAnimationFrame(_drainRenderQueue);
+    }
+  }
+
+  function _queueLine(cardId, text, cls) {
+    // Phase bar updates immediately (no render queue — it's not a DOM line)
+    if (cardId === "scraper") updatePhaseBar(cardId, text);
+    _renderQueue.push({ cardId: cardId, text: text, cls: cls || undefined });
+    if (!_renderRafId) {
+      _renderRafId = requestAnimationFrame(_drainRenderQueue);
+    }
+  }
+
+  /* ── Background scraper stream ───────────────────────────── */
+  function _connectBgLog() {
+    /* Open the SSE log stream for an already-running background scraper. */
+    if (_activeSource) { _activeSource.close(); }
+    _renderQueue = [];  // clear any stale lines from a previous run
+    if (_renderRafId) { cancelAnimationFrame(_renderRafId); _renderRafId = null; }
+
+    const source = new EventSource("/api/scraper/log");
+    _activeSource = source;
+
+    setStatus("scraper", "running");
+    setTaskRunning(true);
+    startHeartbeat("scraper");
+
+    source.onmessage = function (e) {
+      let obj;
+      try { obj = JSON.parse(e.data); } catch (_) { return; }
+      const text = obj.msg || "";
+
+      if (text === "__DONE__") {
+        source.close();
+        _activeSource = null;
+        stopHeartbeat("scraper");
+        setTaskRunning(false);
+        const cancelled = (obj.status === "cancelled");
+        const ok        = (obj.status === "completed");
+        setStatus("scraper", ok ? "done" : cancelled ? "idle" : "error");
+        _queueLine("scraper",
+          ok        ? "\u2713 Scraper finished successfully."
+          : cancelled ? "\u25a0 Scraper stopped. Partial results saved."
+                      : "\u2717 Scraper finished with errors.",
+          ok ? "log-info" : cancelled ? "log-warn" : "log-error");
+        return;
+      }
+
+      if (_lastMsgTime !== null) { _lastMsgTime = Date.now(); }
+      _queueLine("scraper", text);
+    };
+
+    source.onerror = function () {
+      source.close();
+      _activeSource = null;
+      stopHeartbeat("scraper");
+      _queueLine("scraper", "[connection lost \u2014 scraper may still be running server-side]", "log-warn");
+      setStatus("scraper", "error");
+      setTaskRunning(false);
+    };
+  }
+
+  /* ── Button 1: Run Scraper ─────────────────────────────────── */
+  function runScraper(reprocessDays) {
+    const days = parseInt(reprocessDays, 10);
+    const params = [];
+    if (days > 0) { params.push("reprocess=" + days); }
+    const profiles = _getSelectedProfiles();
+    if (profiles.length > 0) { params.push("profile=" + encodeURIComponent(profiles.join(","))); }
+    const qs  = params.length > 0 ? "?" + params.join("&") : "";
+    const url = "/api/scraper/start" + qs;
+
+    clearLog("scraper");
+    resetPhaseBar("scraper");
+    setTaskRunning(true);
+    setStatus("scraper", "running");
+
+    fetch(url, { method: "POST" })
+      .then(function (r) {
+        if (r.status === 409) {
+          /* Already running — just attach to the log stream */
+          appendLog("scraper", "Scraper is already running — connecting to live log\u2026", "log-warn");
+          _connectBgLog();
+          return;
+        }
+        if (!r.ok) {
+          return r.json().then(function (body) {
+            throw new Error(body.error || ("HTTP " + r.status));
+          });
+        }
+        appendLog("scraper", "Scraper started in background. Streaming output\u2026", "log-info");
+        _connectBgLog();
+      })
+      .catch(function (err) {
+        appendLog("scraper", "Failed to start scraper: " + err, "log-error");
+        setStatus("scraper", "error");
+        setTaskRunning(false);
+      });
+  }
+
+  /* ── Page-load: reconnect if scraper already running ─────── */
+  (function checkScraperOnLoad() {
+    fetch("/api/scraper/status")
+      .then(function (r) { return r.json(); })
+      .then(function (state) {
+        if (state.running) {
+          appendLog("scraper",
+            "Scraper is already running (started " + (state.started_at || "recently") + "). Connecting to live log\u2026",
+            "log-warn");
+          _connectBgLog();
+          _updateStopBtn(true, state.abort_requested || false);
+        } else if (state.status === "completed" || state.status === "cancelled" || state.status === "error") {
+          setStatus("scraper", state.status === "completed" ? "done" : state.status === "cancelled" ? "idle" : "error");
+        }
+      })
+      .catch(function () {});
+  })();
+
+  /* ── Button 2: Clear Cache ─────────────────────────────────── */
+  function clearCache() {
+    if (!confirm("This will reset seen_jobs.json and delete all jobs_*.json result files.\n\nContinue?")) return;
+    clearLog("cache");
+    setStatus("cache", "running");
+    setTaskRunning(true);
+    appendLog("cache", "Clearing cache\u2026");
+
+    fetch("/control/cache/clear", { method: "POST" })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        appendLog("cache", data.message, "log-info");
+        setStatus("cache", "done");
+      })
+      .catch(function (err) {
+        appendLog("cache", "Error: " + err, "log-error");
+        setStatus("cache", "error");
+      })
+      .finally(function () { setTaskRunning(false); });
+  }
+
+  /* ── Button 3a: Load Jobs ──────────────────────────────────── */
+  function loadJobs() {
+    clearLog("proposer");
+    document.getElementById("job-list").classList.remove("active");
+    setStatus("proposer", "running");
+    setTaskRunning(true);
+    appendLog("proposer", "Loading available jobs\u2026");
+
+    fetch("/control/proposer/jobs")
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        setTaskRunning(false);
+        if (data.error) {
+          appendLog("proposer", "Error: " + data.error, "log-error");
+          setStatus("proposer", "error");
+          return;
+        }
+        renderJobList(data.jobs);
+        appendLog("proposer", "Loaded " + data.jobs.length + " available job(s). Click Draft to generate a proposal.");
+        setStatus("proposer", data.jobs.length > 0 ? "idle" : "done");
+      })
+      .catch(function (err) {
+        appendLog("proposer", "Error: " + err, "log-error");
+        setStatus("proposer", "error");
+        setTaskRunning(false);
+      });
+  }
+
+  function _esc(s) {
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  function renderJobList(jobs) {
+    const container = document.getElementById("job-list");
+    const inner     = document.getElementById("job-list-inner");
+    if (!jobs.length) {
+      inner.innerHTML = '<p class="job-empty">No new jobs \u2014 all jobs from the latest results are already tracked.</p>';
+      container.classList.add("active");
+      return;
+    }
+    let html = "<table><thead><tr><th>Title</th><th>Platform</th><th>Budget</th><th>Score</th><th></th></tr></thead><tbody>";
+    jobs.forEach(function (j) {
+      const budget   = j.budget ? "$" + Math.round(j.budget) : "\u2014";
+      let scoreCls   = "score-lo";
+      const scoreVal = j.score ? j.score + "/10" : "\u2014";
+      if (j.score >= 8) scoreCls = "score-hi";
+      else if (j.score >= 6) scoreCls = "score-mid";
+      html += "<tr>";
+      html += "<td>" + _esc(j.title) + "</td>";
+      html += '<td style="white-space:nowrap">' + _esc(j.source || '\u2014') + '</td>';
+      html += '<td style="white-space:nowrap">' + budget + '</td>';
+      html += '<td style="text-align:center"><span class="' + scoreCls + '">' + scoreVal + '</span></td>';
+      html += '<td><button class="btn btn-teal btn-sm action-btn" data-url="' + _esc(j.link || '') + '" onclick="draftProposal(this)">&#128221; Draft</button></td>';
+      html += "</tr>";
+    });
+    html += "</tbody></table>";
+    inner.innerHTML = html;
+    container.classList.add("active");
+  }
+
+  /* ── Scheduler status banner ──────────────────────────────── */
+  (function fetchSchedStatus() {
+    fetch("/api/scheduler-status")
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        var dot   = document.getElementById("sched-dot");
+        var label = document.getElementById("sched-label");
+        var next  = document.getElementById("sched-next");
+        var last  = document.getElementById("sched-last");
+        if (d.enabled) {
+          dot.style.color   = "#27ae60";
+          label.textContent = "Auto-scheduler: Enabled";
+          next.textContent  = d.next_run ? "Next run: " + d.next_run : "Not yet scheduled";
+        } else {
+          dot.style.color   = "var(--text-muted)";
+          label.textContent = "Auto-scheduler: Disabled";
+          next.textContent  = "";
+        }
+        if (last && d.last_run) {
+          last.textContent = "Last run: " + d.last_run;
+        }
+      })
+      .catch(function() {});
+  })();
+
+  /* ── Run History ───────────────────────────────────────────── */
+  (function loadRunHistory() {
+    fetch("/api/run-history")
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        var body = document.getElementById("run-history-body");
+        if (!body) return;
+        var runs = data.runs || [];
+        if (!runs.length) {
+          body.innerHTML = '<p class="rh-empty">No runs recorded yet.</p>';
+          return;
+        }
+        var html = '<table><thead><tr>'
+          + '<th>Date / Time</th><th>Duration</th><th>Sources</th>'
+          + '<th>Found</th><th>Filtered</th><th>Matches</th><th>Errors</th>'
+          + '</tr></thead><tbody>';
+        runs.forEach(function(r, idx) {
+          var hasDetails = r.errors && r.errors.length > 0;
+          var errCount = hasDetails ? r.errors.length : (r.parse_errors || 0);
+          var errColor = errCount === 0 ? 'color:#27ae60' : errCount <= 5 ? 'color:#f0c040' : 'color:#e55353';
+          var errCell;
+          if (errCount > 0) {
+            errCell = '<span style="' + errColor + ';font-weight:bold;cursor:pointer;text-decoration:underline" '
+              + 'onclick="toggleErrorDetail(' + idx + ')" title="Click to see details">'
+              + errCount + '</span>';
+          } else {
+            errCell = '<span style="' + errColor + ';font-weight:bold">0</span>';
+          }
+          html += '<tr>'
+            + '<td>' + _esc(r.timestamp) + '</td>'
+            + '<td>' + _esc(r.duration)  + '</td>'
+            + '<td>' + _esc(r.sources)   + '</td>'
+            + '<td>' + r.found    + '</td>'
+            + '<td>' + r.filtered + '</td>'
+            + '<td class="rh-matches">' + r.matches + '</td>'
+            + '<td>' + errCell + '</td>'
+            + '</tr>';
+          if (errCount > 0) {
+            html += '<tr id="rh-err-' + idx + '" style="display:none"><td colspan="7" style="padding:8px 12px;background:var(--bg-secondary)">';
+            if (hasDetails) {
+              html += '<div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;font-weight:600">Error Details</div>';
+              html += '<table style="width:100%;font-size:11px;border-collapse:collapse">';
+              html += '<thead><tr><th style="text-align:left;padding:3px 6px;border-bottom:1px solid var(--border)">Source</th>'
+                + '<th style="text-align:left;padding:3px 6px;border-bottom:1px solid var(--border)">Type</th>'
+                + '<th style="text-align:left;padding:3px 6px;border-bottom:1px solid var(--border)">Message</th></tr></thead><tbody>';
+              r.errors.forEach(function(e) {
+                html += '<tr><td style="padding:3px 6px;border-bottom:1px solid var(--border)">' + _esc(e.source || '') + '</td>'
+                  + '<td style="padding:3px 6px;border-bottom:1px solid var(--border);color:#f0c040">' + _esc(e.error_type || '') + '</td>'
+                  + '<td style="padding:3px 6px;border-bottom:1px solid var(--border);word-break:break-all">' + _esc(e.message || '') + '</td></tr>';
+              });
+              html += '</tbody></table>';
+            } else {
+              html += '<p style="font-size:12px;color:var(--text-muted);font-style:italic;margin:0">'
+                + 'Error details not available for this run. Future runs will include detailed error info.</p>';
+            }
+            html += '</td></tr>';
+          }
+        });
+        html += '</tbody></table>';
+        body.innerHTML = html;
+      })
+      .catch(function() {
+        var body = document.getElementById("run-history-body");
+        if (body) body.innerHTML = '<p class="rh-empty">Could not load run history.</p>';
+      });
+  })();
+
+  function toggleErrorDetail(idx) {
+    var row = document.getElementById("rh-err-" + idx);
+    if (row) row.style.display = row.style.display === "none" ? "" : "none";
+  }
+
+  /* ── Button 3b: Draft Proposal ─────────────────────────────── */
+  function draftProposal(btn) {
+    const jobUrl = btn.dataset.url;
+    const url    = "/control/proposer/draft?job_url=" + encodeURIComponent(jobUrl);
+    let draftId  = null;
+
+    startStream("proposer", url, function () {
+      if (draftId) {
+        setStatus("proposer", "done");
+        const el   = document.getElementById("log-proposer");
+        const link = document.createElement("div");
+        link.className = "log-info";
+        link.innerHTML = '\u2713 Draft ready \u2014 <a href="/edit/' + draftId + '" style="color:#4ab8f5">Open in tracker \u2192</a>';
+        el.appendChild(link);
+        el.scrollTop = el.scrollHeight;
+      } else {
+        setStatus("proposer", "error");
+      }
+    }, {
+      "draft_saved": function (e) { draftId = e.data.trim(); }
+    });
+  }
+</script>
+{% endblock %}

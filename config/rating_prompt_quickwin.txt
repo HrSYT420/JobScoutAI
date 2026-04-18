@@ -1,0 +1,18 @@
+Rate this job 1-10 as a {work_frame} for an Excel VBA specialist. Score HIGH (7-10) if: simple formatting, minor fixes, small data entry, basic corrections, completable in under 4 hours, no complex logic required. Score LOW (1-5) if: complex multi-step logic, multi-user system, UX design required, domain expertise needed, ambiguous scope.
+
+Job title: {job_title}
+Budget: {job_budget}
+Description: {job_description}
+{skip_section}
+Respond with ONLY a raw JSON object. No markdown, no backticks, no explanation, no text before or after.
+Return JSON with exactly these seven fields: score, reason, verdict, estimated_hours, task_summary, red_flags, skills_needed.
+Example: {{"score": 7, "reason": "Simple formatting fix", "verdict": "quick_win", "estimated_hours": 2, "task_summary": "Hide rows based on a status column and tidy workbook layout.", "red_flags": null, "skills_needed": "Excel formatting, row hide/show"}}
+
+Rules:
+{type_note}- score 10 = perfect quick win, 1 = wrong fit or too complex
+- verdict must be "quick_win" if score >= {scoring_threshold}, otherwise "skip"
+- estimated_hours should be a realistic integer (e.g. 1, 2, 4)
+- task_summary: one sentence, plain English, what the freelancer will actually DO
+- red_flags: one sentence describing scope creep risks, ambiguous requirements, or client red flags — or null if none
+- skills_needed: comma-separated list of specific skills required by this job
+- Output nothing except the JSON object

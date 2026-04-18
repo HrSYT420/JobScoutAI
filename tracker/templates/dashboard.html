@@ -1,0 +1,986 @@
+{% extends "base.html" %}
+{% block title %}Analytics — JobScoutAI{% endblock %}
+
+{% block head_extra %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block extra_css %}
+    /* ── Chart grid ── */
+    .chart-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    @media (max-width: 900px) { .chart-grid { grid-template-columns: 1fr; } }
+    .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 20px 22px; box-shadow: 0 1px 4px var(--shadow); }
+    .chart-title { font-size: 15px; font-weight: bold; margin-bottom: 2px; }
+    .chart-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 16px; }
+    .chart-wrap { position: relative; }
+    .chart-wrap canvas { max-height: 260px; }
+
+    /* ── Stat cards for response times ── */
+    .rt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 0; }
+    .rt-box { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; text-align: center; }
+    .rt-val { font-size: 26px; font-weight: bold; color: #f5c342; margin-bottom: 4px; }
+    .rt-lbl { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+
+    /* ── Statistics section ── */
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+    .stat-box { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; text-align: center; }
+    .stat-box .val { font-size: 22px; font-weight: 700; color: var(--accent); line-height: 1; margin-bottom: 4px; }
+    .stat-box .lbl { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+    .section-heading { font-size: 14px; font-weight: 700; margin: 0 0 12px; color: var(--text); }
+    .weight-bar-bg { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .weight-bar-fill { height: 100%; background: var(--accent); border-radius: 3px; }
+    .table-wrap { overflow-x: auto; }
+    .table-wrap table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .table-wrap th { text-align: left; padding: 6px 10px; color: var(--text-muted); border-bottom: 1px solid var(--border); font-weight: 600; }
+    .table-wrap td { padding: 7px 10px; border-bottom: 1px solid var(--border); }
+    .table-wrap tr:last-child td { border-bottom: none; }
+    .empty-state { color: var(--text-muted); font-size: 13px; padding: 16px 0; }
+
+    /* ── Drilldown modal ── */
+    #dd-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.65); z-index: 1000; align-items: center; justify-content: center; }
+    #dd-overlay.open { display: flex; }
+    #dd-box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; width: min(740px, 94vw); max-height: 80vh; display: flex; flex-direction: column; box-shadow: 0 8px 32px rgba(0,0,0,.6); }
+    #dd-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    #dd-title { font-size: 15px; font-weight: bold; color: var(--text); }
+    #dd-close { background: none; border: none; color: var(--text-muted); font-size: 22px; cursor: pointer; line-height: 1; padding: 0 4px; border-radius: 4px; }
+    #dd-close:hover { color: var(--text); background: rgba(255,255,255,.06); }
+    #dd-body { overflow-y: auto; padding: 16px 20px; }
+    .dd-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .dd-table th { text-align: left; color: var(--text-muted); font-weight: normal; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; padding: 0 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .dd-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--text); }
+    .dd-table tr:last-child td { border-bottom: none; }
+    .dd-table a { color: var(--accent); text-decoration: none; }
+    .dd-table a:hover { text-decoration: underline; }
+    .dd-empty { color: var(--text-muted); font-size: 13px; text-align: center; padding: 28px 0; }
+    .dd-spinner { text-align: center; padding: 36px 0; color: var(--text-muted); font-size: 13px; }
+
+    /* ── Mobile ── */
+    @media (max-width: 768px) {
+      .chart-grid { grid-template-columns: 1fr; gap: 12px; }
+      .chart-card { padding: 12px; }
+      .chart-wrap canvas { max-height: 200px; }
+      .rt-grid { grid-template-columns: 1fr; gap: 8px; }
+      .stat-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .stat-box { padding: 10px 12px; }
+      .stat-box .val { font-size: 20px; }
+    }
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>JobScoutAI — Analytics</h1>
+    <p class="subtitle">Visual breakdown of your job hunting activity.</p>
+  </div>
+</div>
+
+<div class="chart-grid">
+
+  <!-- ── Funnel Chart: Full Pipeline ── -->
+  {% if d.funnel %}
+  <div class="chart-card" style="grid-column: 1 / -1">
+    <div class="chart-title">Pipeline Funnel</div>
+    <div class="chart-sub">From scraping to winning — your full conversion pipeline</div>
+    <div class="chart-wrap"><canvas id="c-funnel" style="max-height:260px"></canvas></div>
+    <div style="display:flex; flex-wrap:wrap; gap:14px; margin-top:14px">
+      {% for i in range(d.funnel.labels|length - 1) %}
+        {% set from_val = d.funnel["values"][i] %}
+        {% set to_val   = d.funnel["values"][i + 1] %}
+        <div style="font-size:11px; color:var(--text-muted)">
+          {{ d.funnel.labels[i] }} → {{ d.funnel.labels[i + 1] }}:&nbsp;
+          <strong style="color:var(--text)">
+            {% if from_val > 0 %}{{ "%.0f"|format(to_val / from_val * 100) }}%{% else %}—{% endif %}
+          </strong>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ── Chart 1: Proposals Sent Over Time ── -->
+  <div class="chart-card">
+    <div class="chart-title">Proposals Sent</div>
+    <div class="chart-sub">Daily activity over time</div>
+    {% if d.proposals_over_time %}
+    <div class="chart-wrap"><canvas id="c1"></canvas></div>
+    {% else %}
+    <div class="empty-state">No proposals sent yet.</div>
+    {% endif %}
+  </div>
+
+  <!-- ── Chart 2: Win Rate Trend ── -->
+  <div class="chart-card">
+    <div class="chart-title">Win Rate Trend</div>
+    <div class="chart-sub">7-day rolling average</div>
+    {% if d.win_rate_trend %}
+    <div class="chart-wrap"><canvas id="c2"></canvas></div>
+    {% else %}
+    <div class="empty-state">Not enough data for a trend yet.</div>
+    {% endif %}
+  </div>
+
+  <!-- ── Chart 3: Source A/B Performance ── -->
+  <div class="chart-card">
+    <div class="chart-title">Source A/B Performance</div>
+    <div class="chart-sub">Web Scraper vs Email Digest</div>
+    {% if d.source_ab %}
+    <div class="chart-wrap"><canvas id="c3"></canvas></div>
+    {% else %}
+    <div class="empty-state">No source data available yet.</div>
+    {% endif %}
+  </div>
+
+  <!-- ── Chart 4: Top Skip Reasons ── -->
+  <div class="chart-card">
+    <div class="chart-title">Top Skip Reasons</div>
+    <div class="chart-sub">What you avoid most</div>
+    {% if d.skip_tags %}
+    <div class="chart-wrap"><canvas id="c4"></canvas></div>
+    {% else %}
+    <div class="empty-state">No skip tags recorded yet.</div>
+    {% endif %}
+  </div>
+
+  <!-- ── Chart 5: Bid Distribution ── -->
+  <div class="chart-card">
+    <div class="chart-title">Bid Distribution</div>
+    <div class="chart-sub">Where your proposals land</div>
+    {% if d.bid_buckets %}
+    <div class="chart-wrap"><canvas id="c5"></canvas></div>
+    {% else %}
+    <div class="empty-state">No bid amounts recorded yet.</div>
+    {% endif %}
+  </div>
+
+  <!-- ── Chart 6: Response Times ── -->
+  <div class="chart-card">
+    <div class="chart-title">Response Times</div>
+    <div class="chart-sub">Days from send to first reply</div>
+    {% if d.response_times %}
+    <div class="rt-grid">
+      <div class="rt-box">
+        <div class="rt-val">{{ d.response_times.fastest }}</div>
+        <div class="rt-lbl">Fastest (days)</div>
+      </div>
+      <div class="rt-box">
+        <div class="rt-val">{{ d.response_times.average }}</div>
+        <div class="rt-lbl">Average (days)</div>
+      </div>
+      <div class="rt-box">
+        <div class="rt-val">{{ d.response_times.slowest }}</div>
+        <div class="rt-lbl">Slowest (days)</div>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state">No replies tracked yet.</div>
+    {% endif %}
+  </div>
+
+  <!-- ── Chart 7: Daily Scraper Results (full width) ── -->
+  <div class="chart-card" style="grid-column: 1 / -1">
+    <div class="chart-title">Daily Scraper Results</div>
+    <div class="chart-sub">Jobs found vs filtered</div>
+    {% if d.scraper_daily %}
+    <div class="chart-wrap"><canvas id="c7" style="max-height:220px"></canvas></div>
+    {% else %}
+    <div class="empty-state">No job files found in data/ directory yet.</div>
+    {% endif %}
+  </div>
+
+  <!-- ── Chart 8: Why Jobs Get Rejected ── -->
+  <div class="chart-card">
+    <div class="chart-title">Why Jobs Get Rejected</div>
+    <div class="chart-sub">Aggregate skip reason breakdown (all time)</div>
+    {% if d.skip_categories %}
+    <div class="chart-wrap"><canvas id="c8"></canvas></div>
+    {% else %}
+    <div class="empty-state">No skip analysis data yet. Run the scraper first.</div>
+    {% endif %}
+  </div>
+
+  <!-- ── Chart 9: Skills Gap ── -->
+  <div class="chart-card">
+    <div class="chart-title">Skills Gap</div>
+    <div class="chart-sub">Top skills the market wants that aren't in your profile</div>
+    {% if d.skills_gap_chart %}
+    <div class="chart-wrap"><canvas id="c9"></canvas></div>
+    <div id="sg-collapsed" style="margin-top:10px; display:none;">
+      <button id="sg-toggle" style="background:none; border:1px solid var(--border); color:var(--text-muted); font-size:12px; padding:4px 10px; border-radius:4px; cursor:pointer;">
+        Show other skills (<span id="sg-other-count">0</span> entries)
+      </button>
+      <div id="sg-other-list" style="display:none; margin-top:8px; font-size:12px; color:var(--text-muted); line-height:1.8;"></div>
+    </div>
+    {% else %}
+    <div class="empty-state">No skills gap data yet. Run the scraper first.</div>
+    {% endif %}
+  </div>
+
+  <!-- ── Chart 10: Application Pipeline Funnel ── -->
+  <div class="chart-card" style="grid-column: 1 / -1">
+    <div class="chart-title">Application Pipeline</div>
+    <div class="chart-sub">Conversion funnel from scraped jobs to won contracts</div>
+    {% if d.pipeline_funnel %}
+    <div class="chart-wrap"><canvas id="c10" style="max-height:240px"></canvas></div>
+    {% else %}
+    <div class="empty-state">No pipeline data yet.</div>
+    {% endif %}
+  </div>
+
+  <!-- ── Chart 11: Weekly Activity ── -->
+  <div class="chart-card">
+    <div class="chart-title">Weekly Activity</div>
+    <div class="chart-sub">Applications sent vs responses per week</div>
+    {% if d.weekly_activity %}
+    <div class="chart-wrap"><canvas id="c11"></canvas></div>
+    {% else %}
+    <div class="empty-state">No weekly data yet.</div>
+    {% endif %}
+  </div>
+
+  <!-- ── Chart 13: Skills Demand Trend ── -->
+  <div class="chart-card">
+    <div class="chart-title">Skills Demand Trend</div>
+    <div class="chart-sub">Top 5 demanded skills over time</div>
+    {% if d.skills_demand_trend %}
+    <div class="chart-wrap"><canvas id="c13"></canvas></div>
+    {% else %}
+    <div class="empty-state">No skills demand data yet. Run the scraper first.</div>
+    {% endif %}
+  </div>
+
+  <!-- ── Skills in Demand ── -->
+  {% if d.skills_demand %}
+  <div class="chart-card" style="grid-column: 1 / -1">
+    <div class="chart-title">Skills in Demand</div>
+    <div class="chart-sub">Most requested skills across all scraped job postings</div>
+    <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px">
+      {% for s in d.skills_demand.top_skills %}
+      <span style="padding:3px 10px; border-radius:12px; font-size:11px; background:var(--bg-secondary); border:1px solid var(--border); color:var(--text-muted)">
+        {{ s.name }} <strong style="color:var(--accent)">{{ s.count }}</strong>
+      </span>
+      {% endfor %}
+    </div>
+    <div class="chart-wrap"><canvas id="c-skills"></canvas></div>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- ── Source ROI + Profile Comparison cards ── -->
+<div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:20px; margin-top:20px">
+  <div class="chart-card">
+    <div class="chart-title">Source ROI</div>
+    <div class="chart-sub">Return on effort by platform</div>
+    {% if d.source_roi %}
+    {% if d.source_roi.best_source %}
+    <div style="padding:6px 12px; margin-bottom:12px; border-radius:6px; font-size:12px; background:#0d2e1a; color:#4ecb71; border:1px solid #27ae60;">
+      Best source: <strong>{{ d.source_roi.best_source }}</strong> (highest response rate)
+    </div>
+    {% endif %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Platform</th>
+            <th style="text-align:right">Applied</th>
+            <th style="text-align:right">Response</th>
+            <th style="text-align:right">Interview</th>
+            <th style="text-align:right">Avg Bid</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in d.source_roi.rows %}
+          <tr>
+            <td>{{ row.platform }}</td>
+            <td style="text-align:right">{{ row.applied }}</td>
+            <td style="text-align:right">{{ row.response_rate }}</td>
+            <td style="text-align:right">{{ row.interview_rate }}</td>
+            <td style="text-align:right">{{ row.avg_bid }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">No applications tracked yet.</div>
+    {% endif %}
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Profile Comparison</div>
+    <div class="chart-sub">Performance by search profile</div>
+    {% if d.profile_comparison %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Profile</th>
+            <th style="text-align:right">Jobs/Run</th>
+            <th style="text-align:right">Avg Score</th>
+            <th style="text-align:right">Match Rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in d.profile_comparison.rows %}
+          <tr>
+            <td>{{ row.name }}</td>
+            <td style="text-align:right">{{ row.jobs_per_run }}</td>
+            <td style="text-align:right">{{ row.avg_score }}</td>
+            <td style="text-align:right">{{ row.match_rate }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">No scraper run data yet.</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ── Statistics ── -->
+<div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:20px; margin-top:20px">
+  <div class="chart-card">
+    <div class="chart-title">Proposal Stats</div>
+    <div class="chart-sub">Aggregate performance metrics</div>
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="val">{{ stats.proposal.total_sent }}</div>
+        <div class="lbl">Total sent</div>
+      </div>
+      <div class="stat-box">
+        <div class="val">{{ "$%d"|format(stats.proposal.avg_bid) if stats.proposal.avg_bid else "—" }}</div>
+        <div class="lbl">Average bid</div>
+      </div>
+      <div class="stat-box">
+        <div class="val">{{ stats.proposal.most_common_platform }}</div>
+        <div class="lbl">Top platform</div>
+      </div>
+      <div class="stat-box">
+        <div class="val">{{ stats.proposal.response_rate }}</div>
+        <div class="lbl">Response rate</div>
+      </div>
+      <div class="stat-box">
+        <div class="val">{{ stats.proposal.win_rate }}</div>
+        <div class="lbl">Win rate</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Source Performance</div>
+    <div class="chart-sub">Win rate by platform</div>
+    {% if stats.source %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Platform</th>
+            <th style="text-align:right">Apps</th>
+            <th style="text-align:right">Replies</th>
+            <th style="text-align:right">Won</th>
+            <th style="text-align:right">Win Rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in stats.source %}
+          <tr>
+            <td>{{ row.platform }}</td>
+            <td style="text-align:right">{{ row.total }}</td>
+            <td style="text-align:right">{{ row.replied }}</td>
+            <td style="text-align:right">{{ row.won }}</td>
+            <td style="text-align:right">
+              {{ "%d%%"|format((row.won / row.total * 100)|int) if row.total else "—" }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">No applications tracked yet.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div style="margin-top:20px">
+  <div class="chart-card">
+    <div class="chart-title">Skip Tag Weights</div>
+    <div class="chart-sub">Weighted frequency of skip reasons</div>
+    {% if weighted_tags %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Tag</th>
+            <th>Uses</th>
+            <th>Weight</th>
+            <th>First Used</th>
+            <th>Last Used</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in weighted_tags %}
+          <tr>
+            <td>{{ t.tag }}</td>
+            <td>{{ t.count }}</td>
+            <td>
+              <div style="display:flex; align-items:center; gap:8px">
+                <div class="weight-bar-bg" style="min-width:80px">
+                  <div class="weight-bar-fill" style="width:{{ (t.weight * 100)|int }}%"></div>
+                </div>
+                <span style="font-size:12px; color:var(--accent); min-width:32px">{{ "%.2f"|format(t.weight) }}</span>
+              </div>
+            </td>
+            <td style="white-space:nowrap; color:var(--text-muted); font-size:12px">{{ t.first_used or "—" }}</td>
+            <td style="white-space:nowrap; color:var(--text-muted); font-size:12px">{{ t.last_used or "—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">No skip tags recorded yet.</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ── Drilldown modal ── -->
+<div id="dd-overlay" onclick="if(event.target===this)closeDrilldown()">
+  <div id="dd-box">
+    <div id="dd-header">
+      <span id="dd-title"></span>
+      <button id="dd-close" onclick="closeDrilldown()" title="Close">&times;</button>
+    </div>
+    <div id="dd-body"><div class="dd-spinner">Loading&hellip;</div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  Chart.defaults.color       = "#8b8fa8";
+  Chart.defaults.borderColor = "#2e3250";
+  Chart.defaults.font.family = "Arial, sans-serif";
+  Chart.defaults.font.size   = 12;
+
+  const _tick = { color: "#8b8fa8" };
+  const _grid = { color: "#2e3250" };
+
+  /* ── Drilldown helpers ── */
+  function _esc(s) {
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  function openDrilldown(chart, value) {
+    document.getElementById("dd-title").textContent = "";
+    document.getElementById("dd-body").innerHTML = '<div class="dd-spinner">Loading&hellip;</div>';
+    document.getElementById("dd-overlay").classList.add("open");
+    fetch("/api/chart-drilldown?chart=" + encodeURIComponent(chart) + "&value=" + encodeURIComponent(value))
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        document.getElementById("dd-title").textContent = data.title || "";
+        var body = document.getElementById("dd-body");
+        if (!data.rows || data.rows.length === 0) {
+          body.innerHTML = '<div class="dd-empty">No records found.</div>';
+          return;
+        }
+        var cols = data.columns;
+        var html = '<table class="dd-table"><thead><tr>';
+        cols.forEach(function(c) { html += "<th>" + _esc(c.label) + "</th>"; });
+        html += "</tr></thead><tbody>";
+        data.rows.forEach(function(row) {
+          html += "<tr>";
+          cols.forEach(function(c) {
+            var val = row[c.key] != null ? row[c.key] : "";
+            if (c.key === "job_title" && row.job_url) {
+              html += '<td><a href="' + _esc(row.job_url) + '" target="_blank" rel="noopener">' + _esc(val) + "</a></td>";
+            } else if (c.key === "link" && val) {
+              html += '<td><a href="' + _esc(val) + '" target="_blank" rel="noopener">View &rarr;</a></td>';
+            } else {
+              html += "<td>" + _esc(val) + "</td>";
+            }
+          });
+          html += "</tr>";
+        });
+        html += "</tbody></table>";
+        body.innerHTML = html;
+      })
+      .catch(function() {
+        document.getElementById("dd-body").innerHTML = '<div class="dd-empty">Failed to load data.</div>';
+      });
+  }
+
+  function closeDrilldown() {
+    document.getElementById("dd-overlay").classList.remove("open");
+  }
+
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape") closeDrilldown();
+  });
+
+  /* ── Charts ── */
+
+  {% if d.proposals_over_time %}
+  new Chart(document.getElementById("c1"), {
+    type: "line",
+    data: {
+      labels: {{ d.proposals_over_time.labels | tojson }},
+      datasets: [{
+        label: "Proposals",
+        data:  {{ d.proposals_over_time.data | tojson }},
+        borderColor: "#4f8ef7",
+        backgroundColor: "rgba(79,142,247,.12)",
+        fill: true,
+        tension: 0.3,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      animation: { duration: 600 },
+      onClick: function(evt, items) {
+        if (!items.length) return;
+        var label = {{ d.proposals_over_time.labels | tojson }}[items[0].index];
+        openDrilldown("proposals", label);
+      },
+      onHover: function(evt, items) {
+        evt.native.target.style.cursor = items.length ? "pointer" : "default";
+      },
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { ..._tick, maxRotation: 45 }, grid: _grid },
+        y: { ticks: { ..._tick, stepSize: 1 }, grid: _grid, beginAtZero: true }
+      }
+    }
+  });
+  {% endif %}
+
+  {% if d.win_rate_trend %}
+  new Chart(document.getElementById("c2"), {
+    type: "line",
+    data: {
+      labels: {{ d.win_rate_trend.labels | tojson }},
+      datasets: [{
+        label: "Win Rate %",
+        data:  {{ d.win_rate_trend.data | tojson }},
+        borderColor: "#27ae60",
+        backgroundColor: "rgba(39,174,96,.12)",
+        fill: true,
+        tension: 0.3,
+        pointRadius: 3,
+        pointHoverRadius: 5,
+      }]
+    },
+    options: {
+      responsive: true,
+      animation: { duration: 600 },
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { ..._tick, maxRotation: 45 }, grid: _grid },
+        y: { ticks: { ..._tick, callback: function(v) { return v + "%"; } }, grid: _grid, beginAtZero: true, max: 100 }
+      }
+    }
+  });
+  {% endif %}
+
+  {% if d.source_ab %}
+  new Chart(document.getElementById("c3"), {
+    type: "bar",
+    data: {
+      labels: {{ d.source_ab.categories | tojson }},
+      datasets: [
+        {
+          label: "Web Scraper",
+          data: {{ d.source_ab.web | tojson }},
+          backgroundColor: "rgba(79,142,247,.75)",
+        },
+        {
+          label: "Email Digest",
+          data: {{ d.source_ab.email | tojson }},
+          backgroundColor: "rgba(230,126,34,.75)",
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      animation: { duration: 600 },
+      plugins: { legend: { labels: { color: "#8b8fa8" } } },
+      scales: {
+        x: { ticks: _tick, grid: _grid },
+        y: { ticks: { ..._tick, stepSize: 1 }, grid: _grid, beginAtZero: true }
+      }
+    }
+  });
+  {% endif %}
+
+  {% if d.skip_tags %}
+  new Chart(document.getElementById("c4"), {
+    type: "bar",
+    data: {
+      labels: {{ d.skip_tags.labels | tojson }},
+      datasets: [{
+        label: "Uses",
+        data:  {{ d.skip_tags.counts | tojson }},
+        backgroundColor: {{ d.skip_tags.colours | tojson }},
+        borderRadius: 3,
+      }]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      animation: { duration: 600 },
+      onClick: function(evt, items) {
+        if (!items.length) return;
+        var label = {{ d.skip_tags.labels | tojson }}[items[0].index];
+        openDrilldown("skip_tags", label);
+      },
+      onHover: function(evt, items) {
+        evt.native.target.style.cursor = items.length ? "pointer" : "default";
+      },
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { ..._tick, stepSize: 1 }, grid: _grid, beginAtZero: true },
+        y: { ticks: _tick, grid: { display: false } }
+      }
+    }
+  });
+  {% endif %}
+
+  {% if d.bid_buckets %}
+  new Chart(document.getElementById("c5"), {
+    type: "bar",
+    data: {
+      labels: {{ d.bid_buckets.labels | tojson }},
+      datasets: [{
+        label: "Proposals",
+        data:  {{ d.bid_buckets.counts | tojson }},
+        backgroundColor: "rgba(155,89,182,.75)",
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      animation: { duration: 600 },
+      onClick: function(evt, items) {
+        if (!items.length) return;
+        var label = {{ d.bid_buckets.labels | tojson }}[items[0].index];
+        openDrilldown("bids", label);
+      },
+      onHover: function(evt, items) {
+        evt.native.target.style.cursor = items.length ? "pointer" : "default";
+      },
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: _tick, grid: _grid },
+        y: { ticks: { ..._tick, stepSize: 1 }, grid: _grid, beginAtZero: true }
+      }
+    }
+  });
+  {% endif %}
+
+  {% if d.scraper_daily %}
+  new Chart(document.getElementById("c7"), {
+    type: "line",
+    data: {
+      labels: {{ d.scraper_daily.labels | tojson }},
+      datasets: [
+        {
+          label: "Total scraped",
+          data: {{ d.scraper_daily.total | tojson }},
+          borderColor: "#4f8ef7",
+          backgroundColor: "rgba(79,142,247,.08)",
+          fill: true, tension: 0.3, pointRadius: 4,
+        },
+        {
+          label: "Standard (7+)",
+          data: {{ d.scraper_daily.standard | tojson }},
+          borderColor: "#27ae60",
+          backgroundColor: "rgba(39,174,96,.08)",
+          fill: true, tension: 0.3, pointRadius: 4,
+        },
+        {
+          label: "Quick wins (6+)",
+          data: {{ d.scraper_daily.quick_wins | tojson }},
+          borderColor: "#1abc9c",
+          backgroundColor: "rgba(26,188,156,.08)",
+          fill: true, tension: 0.3, pointRadius: 4,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      animation: { duration: 600 },
+      onClick: function(evt, items) {
+        if (!items.length) return;
+        var label = {{ d.scraper_daily.labels | tojson }}[items[0].index];
+        openDrilldown("scraper_daily", label);
+      },
+      onHover: function(evt, items) {
+        evt.native.target.style.cursor = items.length ? "pointer" : "default";
+      },
+      plugins: { legend: { labels: { color: "#8b8fa8" } } },
+      scales: {
+        x: { ticks: { ..._tick, maxRotation: 45 }, grid: _grid },
+        y: { ticks: { ..._tick, stepSize: 1 }, grid: _grid, beginAtZero: true }
+      }
+    }
+  });
+  {% endif %}
+
+  {% if d.skip_categories %}
+  new Chart(document.getElementById("c8"), {
+    type: "bar",
+    data: {
+      labels: {{ d.skip_categories.labels | tojson }},
+      datasets: [{
+        label: "Rejections",
+        data:  {{ d.skip_categories.counts | tojson }},
+        backgroundColor: "rgba(230,126,34,.75)",
+        borderRadius: 3,
+      }]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      animation: { duration: 600 },
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { ..._tick, stepSize: 1 }, grid: _grid, beginAtZero: true },
+        y: { ticks: _tick, grid: _grid }
+      }
+    }
+  });
+  {% endif %}
+
+  {% if d.skills_gap_chart %}
+  (function() {
+    var GRAD_THRESHOLD = 5;
+    var allLabels = {{ d.skills_gap_chart.labels | tojson }};
+    var allCounts = {{ d.skills_gap_chart.counts | tojson }};
+    var gradLabels = [], gradCounts = [], otherItems = [];
+    for (var i = 0; i < allLabels.length; i++) {
+      if (allCounts[i] >= GRAD_THRESHOLD) {
+        gradLabels.push(allLabels[i] + " (" + allCounts[i] + ")");
+        gradCounts.push(allCounts[i]);
+      } else {
+        otherItems.push(allLabels[i] + " (" + allCounts[i] + ")");
+      }
+    }
+    new Chart(document.getElementById("c9"), {
+      type: "bar",
+      data: {
+        labels: gradLabels.length ? gradLabels : allLabels,
+        datasets: [{
+          label: "Appearances in rejected jobs",
+          data:  gradLabels.length ? gradCounts : allCounts,
+          backgroundColor: "rgba(52,152,219,.75)",
+          borderRadius: 3,
+        }]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        animation: { duration: 600 },
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { ..._tick, stepSize: 1 }, grid: _grid, beginAtZero: true },
+          y: { ticks: _tick, grid: _grid }
+        }
+      }
+    });
+    if (otherItems.length > 0 && gradLabels.length > 0) {
+      var box = document.getElementById("sg-collapsed");
+      box.style.display = "block";
+      document.getElementById("sg-other-count").textContent = otherItems.length;
+      document.getElementById("sg-other-list").innerHTML = otherItems.join(" &middot; ");
+      document.getElementById("sg-toggle").addEventListener("click", function() {
+        var list = document.getElementById("sg-other-list");
+        var showing = list.style.display !== "none";
+        list.style.display = showing ? "none" : "block";
+        this.textContent = showing
+          ? "Show other skills (" + otherItems.length + " entries)"
+          : "Hide other skills";
+      });
+    }
+  })();
+  {% endif %}
+
+  {% if d.pipeline_funnel %}
+  (function() {
+    var funnelData = {{ d.pipeline_funnel.data | tojson }};
+    var funnelMax  = funnelData[0] || 1;
+    new Chart(document.getElementById("c10"), {
+      type: "bar",
+      data: {
+        labels: {{ d.pipeline_funnel.labels | tojson }},
+        datasets: [{
+          label: "Jobs",
+          data: funnelData,
+          backgroundColor: funnelData.map(function(v, i) {
+            var colors = ["#4f8ef7","#3498db","#2ecc71","#f1c40f","#e67e22","#27ae60"];
+            return colors[i] || "#4f8ef7";
+          }),
+          borderRadius: 4,
+        }]
+      },
+      options: {
+        responsive: true,
+        animation: { duration: 600 },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              afterLabel: function(ctx) {
+                if (ctx.dataIndex === 0) return "";
+                var pct = funnelMax > 0 ? Math.round(ctx.raw / funnelMax * 100) : 0;
+                return pct + "% of total scraped";
+              }
+            }
+          }
+        },
+        scales: {
+          x: { ticks: _tick, grid: _grid },
+          y: { ticks: _tick, grid: _grid, beginAtZero: true }
+        }
+      }
+    });
+  })();
+  {% endif %}
+
+  {% if d.weekly_activity %}
+  new Chart(document.getElementById("c11"), {
+    type: "bar",
+    data: {
+      labels: {{ d.weekly_activity.labels | tojson }},
+      datasets: [
+        {
+          label: "Sent",
+          data: {{ d.weekly_activity.sent | tojson }},
+          backgroundColor: "rgba(79,142,247,.75)",
+          borderRadius: 3,
+        },
+        {
+          label: "Responses",
+          data: {{ d.weekly_activity.replied | tojson }},
+          backgroundColor: "rgba(39,174,96,.75)",
+          borderRadius: 3,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      animation: { duration: 600 },
+      plugins: { legend: { labels: { color: "#8b8fa8" } } },
+      scales: {
+        x: { ticks: { ..._tick, maxRotation: 45 }, grid: _grid },
+        y: { ticks: { ..._tick, stepSize: 1 }, grid: _grid, beginAtZero: true }
+      }
+    }
+  });
+  {% endif %}
+
+  {% if d.skills_demand_trend %}
+  new Chart(document.getElementById("c13"), {
+    type: "line",
+    data: {
+      labels: {{ d.skills_demand_trend.labels | tojson }},
+      datasets: [
+        {% for ds in d.skills_demand_trend.datasets %}
+        {
+          label: {{ ds.label | tojson }},
+          data:  {{ ds.data | tojson }},
+          borderColor: {{ ds.color | tojson }},
+          backgroundColor: "transparent",
+          tension: 0.3,
+          pointRadius: 3,
+          pointHoverRadius: 5,
+        },
+        {% endfor %}
+      ]
+    },
+    options: {
+      responsive: true,
+      animation: { duration: 600 },
+      plugins: { legend: { labels: { color: "#8b8fa8" } } },
+      scales: {
+        x: { ticks: { ..._tick, maxRotation: 45 }, grid: _grid },
+        y: { ticks: { ..._tick, stepSize: 1 }, grid: _grid, beginAtZero: true }
+      }
+    }
+  });
+  {% endif %}
+
+  {% if d.skills_demand %}
+  new Chart(document.getElementById("c-skills"), {
+    type: "line",
+    data: {
+      labels: {{ d.skills_demand.labels | tojson }},
+      datasets: {{ d.skills_demand.datasets | tojson }}
+    },
+    options: {
+      responsive: true,
+      animation: { duration: 600 },
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: { color: "#8b8fa8", font: { size: 10 }, boxWidth: 12, padding: 8 }
+        }
+      },
+      scales: {
+        x: { ticks: { ..._tick, maxRotation: 45 }, grid: _grid },
+        y: { ticks: { ..._tick, stepSize: 1 }, grid: _grid, beginAtZero: true }
+      }
+    }
+  });
+  {% endif %}
+
+  {% if d.funnel %}
+  (function() {
+    var funnelValues = {{ d.funnel["values"] | tojson }};
+    var funnelTotal  = funnelValues[0] || 1;
+    new Chart(document.getElementById("c-funnel"), {
+      type: "bar",
+      data: {
+        labels: {{ d.funnel.labels | tojson }},
+        datasets: [{
+          label: "Jobs",
+          data: funnelValues,
+          backgroundColor: [
+            "rgba(79,142,247,.85)",
+            "rgba(52,152,219,.85)",
+            "rgba(39,174,96,.85)",
+            "rgba(243,156,18,.85)",
+            "rgba(230,126,34,.85)",
+            "rgba(46,204,113,.95)",
+          ],
+          borderRadius: 4,
+          barPercentage: 0.7,
+        }]
+      },
+      options: {
+        responsive: true,
+        animation: { duration: 800 },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                var pct = funnelTotal > 0 ? Math.round(ctx.raw / funnelTotal * 100) : 0;
+                return ctx.raw + " (" + pct + "% of scraped)";
+              }
+            }
+          }
+        },
+        scales: {
+          x: { ticks: _tick, grid: { display: false } },
+          y: { ticks: { ..._tick, stepSize: 1 }, grid: _grid, beginAtZero: true }
+        }
+      }
+    });
+  })();
+  {% endif %}
+</script>
+{% endblock %}

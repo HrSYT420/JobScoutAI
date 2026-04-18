@@ -1,0 +1,7 @@
+{
+  "enabled": false,
+  "schedule_type": "daily",
+  "time": "08:00",
+  "interval_hours": 12,
+  "run_on_startup": false
+}
